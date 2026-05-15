@@ -13,3 +13,17 @@ services:
             - "5433"
         volumes:
             - "./.volumes/test-postgresql:/var/lib/postgresql/data"
+
+    redis:
+        image: redis:7.2
+        container_name: treckoner-test-redis
+        restart: "no"
+        ports:
+            - "6380:6379"
+        expose:
+            - "6380"
+        command: "redis-server --appendonly yes"
+        networks:
+            - primary
+        volumes:
+            - ./.volumes/test-redis:/data

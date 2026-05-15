@@ -11,6 +11,7 @@ const envConfigSchema = z.object({
     DOCS_PASSWORD: z.string().optional(),
 
     DATABASE_URL: z.string(),
+    REDIS_URL: z.string(),
     FRONTEND_URL: z.string(),
 
     JWT_ACCESS_EXPIRES_IN: z.string(),
