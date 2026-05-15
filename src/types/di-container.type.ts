@@ -1,0 +1,39 @@
+import { JWT } from "@fastify/jwt";
+import { FastifyBaseLogger } from "fastify";
+import { EnvConfig } from "@/plugins/env.js";
+import { PrismaClient } from "@prisma/client/extension";
+import { EmailService } from "@/lib/email/email.service.js";
+import { UserService } from "@/modules/user/user.service.js";
+import { UserHandler } from "@/modules/user/user.handler.js";
+import { AuthService } from "@/modules/auth/auth.service.js";
+import { AuthHandler } from "@/modules/auth/auth.handler.js";
+import { TokenService } from "@/modules/auth/token.service.js";
+import { UserRepository } from "@/database/repositories/user/user.repository.js";
+import { ApplicationService } from "@/modules/application/application.service.js";
+import { ApplicationHandler } from "@/modules/application/application.handler.js";
+import { TokenRepository } from "@/database/repositories/token/token.repository.js";
+
+export type Cradle = {
+    log: FastifyBaseLogger;
+    prisma: PrismaClient;
+    config: EnvConfig;
+
+    jwt: JWT;
+
+    emailService: EmailService;
+
+    userService: UserService;
+    userHandler: UserHandler;
+
+    tokenService: TokenService;
+
+    authService: AuthService;
+    authHandler: AuthHandler;
+
+    tokenRepository: TokenRepository;
+
+    userRepository: UserRepository;
+
+    applicationService: ApplicationService;
+    applicationHandler: ApplicationHandler;
+};

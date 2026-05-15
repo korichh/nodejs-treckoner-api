@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String  @id @default(uuid()) @db.Uuid
+  email        String  @unique
+  passwordHash String? @map("password_hash")
+  firstName    String  @map("first_name")
+  lastName     String  @map("last_name")
+
+  tokens Token[]
+  oauthAccounts OAuthAccount[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+enum TokenTypeEnum {
+  Refresh       @map("refresh")
+  ResetPassword @map("reset_password")
+
+  @@map("token_type_enum")
+}
+
+model Token {
+  id        String        @id @default(uuid()) @db.Uuid
+  token     String        @unique
+  type      TokenTypeEnum
+  expiresAt DateTime      @map("expires_at")
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("tokens")
+}
+
+model OAuthAccount {
+  id         String @id @default(uuid()) @db.Uuid
+  provider   String
+  providerId String @map("provider_id")
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
