@@ -7,4 +7,5 @@ export enum FastifyPlugin {
     Jwt = "jwt",
     Awilix = "awilix",
     Cookie = "cookie",
+    Redis = "redis",
 }

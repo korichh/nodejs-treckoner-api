@@ -5,18 +5,23 @@ import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { localization } from "@/lib/localization/localization.js";
 import {
     AuthJwtFields,
+    EmailVerificationJwtFields,
     ResetJwtFields,
     JwtPayload,
     JwtType,
 } from "@/lib/domain/auth/token.types.js";
 
 export type TokenService = {
-    generateResetPasswordToken: (payloadFields: ResetJwtFields) => string;
-
     generateAuthTokens: (payloadFields: AuthJwtFields) => {
         accessToken: string;
         refreshToken: string;
     };
+
+    generateResetPasswordToken: (payloadFields: ResetJwtFields) => string;
+
+    generateEmailVerificationToken: (
+        payloadFields: EmailVerificationJwtFields
+    ) => string;
 
     verifyToken: <TPayload extends { type: JwtType }>(
         token: string,
@@ -59,6 +64,18 @@ export const createTokenService = (
 
             return jwt.sign(resetPasswordPayload, {
                 expiresIn: config.JWT_RESET_PASSWORD_EXPIRES_IN,
+            });
+        },
+
+        generateEmailVerificationToken: (payloadFields) => {
+            const emailVerificationPayload: JwtPayload<EmailVerificationJwtFields> =
+                {
+                    type: JwtType.EmailVerification,
+                    ...payloadFields,
+                };
+
+            return jwt.sign(emailVerificationPayload, {
+                expiresIn: config.JWT_EMAIL_VERIFICATION_EXPIRES_IN,
             });
         },
 

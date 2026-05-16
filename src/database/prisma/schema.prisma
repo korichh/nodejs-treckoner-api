@@ -13,6 +13,7 @@ model User {
   passwordHash String? @map("password_hash")
   firstName    String  @map("first_name")
   lastName     String  @map("last_name")
+  isVerified   Boolean @default(false) @map("is_verified")
 
   tokens Token[]
   oauthAccounts OAuthAccount[]
@@ -24,8 +25,9 @@ model User {
 }
 
 enum TokenTypeEnum {
-  Refresh       @map("refresh")
-  ResetPassword @map("reset_password")
+  Refresh            @map("refresh")
+  ResetPassword      @map("reset_password")
+  EmailVerification  @map("email_verification")
 
   @@map("token_type_enum")
 }

@@ -17,6 +17,10 @@ const envConfigSchema = z.object({
     JWT_ACCESS_EXPIRES_IN: z.string(),
     JWT_REFRESH_EXPIRES_IN: z.string(),
     JWT_RESET_PASSWORD_EXPIRES_IN: z.string(),
+    JWT_EMAIL_VERIFICATION_EXPIRES_IN: z.string(),
+
+    OTP_EXPIRES_IN: z.string(),
+    OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
 
     SMTP_USER: z.string(),
     SMTP_PASS: z.string(),

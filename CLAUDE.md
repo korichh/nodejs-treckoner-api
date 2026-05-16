@@ -13,7 +13,7 @@ Node.js Fastify backend template with TypeScript, featuring:
 ### Creating a New Module
 **ALWAYS run lint and typescript checks when finishing a feature**
 ```bash
-npm run lint:fix && npm run typescript
+npm run lint:fix && npm run tsc-check
 ```
 
 ### Creating a New Module

@@ -6,14 +6,36 @@ import { parseExpiresIn } from "@/lib/domain/auth/token.utils.js";
 import {
     ForgotPasswordBody,
     LoginUserBody,
+    RegisterUserBody,
+    ResendOtpBody,
     ResetPasswordBody,
+    SetPasswordBody,
+    VerifyEmailBody,
 } from "@/lib/validation/auth/auth.schema.js";
 
 export type AuthHandler = {
+    registerUser: (
+        request: FastifyRequest<{ Body: RegisterUserBody }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    verifyEmail: (
+        request: FastifyRequest<{ Body: VerifyEmailBody }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    resendOtp: (
+        request: FastifyRequest<{ Body: ResendOtpBody }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    setPassword: (
+        request: FastifyRequest<{ Body: SetPasswordBody }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
     loginUser: (
-        request: FastifyRequest<{
-            Body: LoginUserBody;
-        }>,
+        request: FastifyRequest<{ Body: LoginUserBody }>,
         reply: FastifyReply
     ) => Promise<void>;
 
@@ -40,6 +62,42 @@ export const createAuthHandler = (
     authService: AuthService
 ): AuthHandler => {
     return {
+        registerUser: async (request, reply) => {
+            const data = await authService.registerUser({
+                body: request.body,
+            });
+
+            return reply.status(200).send(data);
+        },
+
+        verifyEmail: async (request, reply) => {
+            const data = await authService.verifyEmail({
+                body: request.body,
+            });
+
+            return reply.status(200).send(data);
+        },
+
+        resendOtp: async (request, reply) => {
+            const data = await authService.resendOtp({
+                body: request.body,
+            });
+
+            return reply.status(200).send(data);
+        },
+
+        setPassword: async (request, reply) => {
+            const { refreshToken, ...replyData } = await authService.setPassword(
+                { body: request.body }
+            );
+
+            reply.setCookie("refresh_token", refreshToken, {
+                expires: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),
+            });
+
+            return reply.status(200).send(replyData);
+        },
+
         loginUser: async (request, reply) => {
             const { refreshToken, ...replyData } = await authService.loginUser({
                 body: request.body,

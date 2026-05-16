@@ -1,8 +1,9 @@
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
-import { TokenService } from "./token.service.js";
 import { hashing } from "@/lib/hashing/hashing.js";
+import { OtpService } from "@/lib/auth/otp.service.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { TokenService } from "@/lib/auth/token.service.js";
 import { EmailService } from "@/lib/email/email.service.js";
 import { localization } from "@/lib/localization/localization.js";
 import { parseExpiresIn } from "@/lib/domain/auth/token.utils.js";
@@ -11,11 +12,13 @@ import { UserRepository } from "@/database/repositories/user/user.repository.js"
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
 import {
     BadRequestError,
+    ConflictError,
     NotFoundError,
     UnauthorizedError,
 } from "@/lib/errors/errors.js";
 import {
     AuthJwtFields,
+    EmailVerificationJwtFields,
     JwtPayload,
     JwtType,
     ResetJwtFields,
@@ -27,11 +30,33 @@ import {
     LoginUserResponse,
     LogoutUserResponse,
     RefreshUserTokensResponse,
+    RegisterUserBody,
+    RegisterUserResponse,
+    ResendOtpBody,
+    ResendOtpResponse,
     ResetPasswordBody,
     ResetPasswordResponse,
+    SetPasswordBody,
+    SetPasswordResponse,
+    VerifyEmailBody,
+    VerifyEmailResponse,
 } from "@/lib/validation/auth/auth.schema.js";
 
 export type AuthService = {
+    registerUser: (args: {
+        body: RegisterUserBody;
+    }) => Promise<RegisterUserResponse>;
+
+    verifyEmail: (args: {
+        body: VerifyEmailBody;
+    }) => Promise<VerifyEmailResponse>;
+
+    resendOtp: (args: { body: ResendOtpBody }) => Promise<ResendOtpResponse>;
+
+    setPassword: (args: {
+        body: SetPasswordBody;
+    }) => Promise<SetPasswordResponse & { refreshToken: string }>;
+
     loginUser: (args: {
         body: LoginUserBody;
     }) => Promise<LoginUserResponse & { refreshToken: string }>;
@@ -58,9 +83,173 @@ export const createAuthService = (
     userRepository: UserRepository,
     tokenService: TokenService,
     tokenRepository: TokenRepository,
+    otpService: OtpService,
     emailService: EmailService,
     log: FastifyBaseLogger
 ): AuthService => ({
+    registerUser: async ({ body }) => {
+        const { email, firstName, lastName } = body;
+
+        const existingUser = await userRepository.findUserForRegister(email);
+
+        if (
+            existingUser &&
+            existingUser.isVerified &&
+            (existingUser.oauthAccounts.length || existingUser.passwordHash)
+        ) {
+            throw ConflictError(localization.auth.userAlreadyExists);
+        }
+
+        let userId: string;
+
+        if (existingUser) {
+            userId = existingUser.id;
+        } else {
+            const user = await userRepository.createUser({
+                email,
+                firstName,
+                lastName,
+            });
+
+            userId = user.id;
+        }
+
+        await otpService.deleteOtp(userId);
+
+        const otpCode = await otpService.generateAndStoreOtp(userId);
+
+        await emailService.sendOtpEmail({ to: email, otpCode });
+
+        return {
+            message: existingUser
+                ? localization.auth.resendOtp
+                : localization.auth.registerUser,
+        };
+    },
+
+    verifyEmail: async ({ body }) => {
+        const { email, otpCode } = body;
+
+        const user = await userRepository.findUserByEmail(email);
+
+        if (!user) {
+            throw NotFoundError(localization.auth.userNotFound);
+        }
+
+        if (user.isVerified && user.passwordHash) {
+            throw BadRequestError(localization.auth.userAlreadyVerified);
+        }
+
+        const { valid, locked } = await otpService.verifyOtp(user.id, otpCode);
+
+        if (locked) {
+            throw UnauthorizedError(localization.auth.otpLocked);
+        }
+
+        if (!valid) {
+            throw UnauthorizedError(localization.auth.invalidOtpCode);
+        }
+
+        await userRepository.verifyUser(user.id);
+
+        const verificationToken = tokenService.generateEmailVerificationToken({
+            userId: user.id,
+        });
+
+        await tokenRepository.createEmailVerificationToken(user.id, {
+            token: verificationToken,
+            expiresAt: parseExpiresIn(config.JWT_EMAIL_VERIFICATION_EXPIRES_IN),
+        });
+
+        return {
+            message: localization.auth.verifyEmail,
+            data: {
+                verificationToken,
+            },
+        };
+    },
+
+    resendOtp: async ({ body }) => {
+        const { email } = body;
+
+        const user = await userRepository.findUserByEmail(email);
+
+        if (!user) {
+            log.info(localization.auth.userNotFound);
+
+            return {
+                message: localization.auth.resendOtp,
+            };
+        }
+
+        if (user.isVerified && user.passwordHash) {
+            throw BadRequestError(localization.auth.userAlreadyVerified);
+        }
+
+        await otpService.deleteOtp(user.id);
+
+        const otpCode = await otpService.generateAndStoreOtp(user.id);
+
+        await emailService.sendOtpEmail({ to: email, otpCode });
+
+        return {
+            message: localization.auth.resendOtp,
+        };
+    },
+
+    setPassword: async ({ body }) => {
+        const { verificationToken, password, confirmPassword } = body;
+
+        const token = await tokenRepository.findValidToken(verificationToken);
+
+        if (!token) {
+            throw UnauthorizedError(localization.auth.invalidAuthToken);
+        }
+
+        const verificationPayload = tokenService.verifyToken<
+            JwtPayload<EmailVerificationJwtFields>
+        >(verificationToken, JwtType.EmailVerification);
+
+        const user = await userRepository.findUserById(
+            verificationPayload.userId
+        );
+
+        if (!user) {
+            throw NotFoundError(localization.auth.userNotFound);
+        }
+
+        if (user.passwordHash) {
+            throw ConflictError(localization.auth.passwordAlreadySet);
+        }
+
+        if (password !== confirmPassword) {
+            throw BadRequestError(localization.auth.passwordMismatch);
+        }
+
+        const passwordHash = await hashing.hashPassword(password);
+
+        await userRepository.setPassword(user.id, passwordHash);
+
+        await tokenRepository.deleteEmailVerificationTokensByUser(user.id);
+
+        const userInfo = buildUserInfo(user);
+
+        const tokens = tokenService.generateAuthTokens({ userInfo });
+
+        await tokenRepository.createRefreshToken(user.id, {
+            token: tokens.refreshToken,
+            expiresAt: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),
+        });
+
+        return {
+            refreshToken: tokens.refreshToken,
+            message: localization.auth.setPassword,
+            data: {
+                accessToken: tokens.accessToken,
+            },
+        };
+    },
+
     loginUser: async ({ body }) => {
         const { email, password } = body;
 
@@ -68,6 +257,10 @@ export const createAuthService = (
 
         if (!user || !user.passwordHash) {
             throw UnauthorizedError(localization.auth.invalidUserCredentials);
+        }
+
+        if (!user.isVerified) {
+            throw UnauthorizedError(localization.auth.unverifiedAccount);
         }
 
         const isCredentialsMatch = await hashing.comparePassword(
@@ -159,7 +352,9 @@ export const createAuthService = (
 
         const user = await userRepository.findUserByEmail(email);
 
-        if (!user) {
+        const isResetAllowed = user && user.isVerified;
+
+        if (!isResetAllowed) {
             log.info(localization.auth.resetNotAllowed);
 
             return {

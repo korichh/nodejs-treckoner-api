@@ -19,6 +19,17 @@ export const localization = {
         missingAuthToken: "Missing auth token",
         invalidAuthToken: "Invalid auth token provided",
         userNotFound: "User not found",
+        unverifiedAccount: "Account is not verified",
+        registerUser: "Verification code sent to your email",
+        verifyEmail: "Email verified successfully",
+        resendOtp: "Verification code resent to your email",
+        setPassword: "Password set successfully",
+        userAlreadyExists: "User with this email already exists",
+        userAlreadyVerified: "Account is already verified",
+        passwordAlreadySet: "Password is already set",
+        invalidOtpCode: "Invalid verification code",
+        otpLocked:
+            "Too many failed attempts. Please request a new verification code",
     },
     user: {
         getMe: "User retrieved",

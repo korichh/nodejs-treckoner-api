@@ -22,6 +22,7 @@ const configureAwilix = async (fastify: FastifyInstance) => {
     fastify.di.register({
         log: asValue(fastify.log),
         prisma: asValue(fastify.prisma),
+        redis: asValue(fastify.redis),
         config: asValue(fastify.config),
         jwt: asValue(fastify.jwt),
     });

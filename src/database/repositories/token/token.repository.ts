@@ -23,6 +23,13 @@ export type TokenRepository = BaseRepository<"token"> & {
         input: { token: string; expiresAt: Date }
     ) => Promise<void>;
 
+    createEmailVerificationToken: (
+        userId: string,
+        input: { token: string; expiresAt: Date }
+    ) => Promise<void>;
+
+    deleteEmailVerificationTokensByUser: (userId: string) => Promise<void>;
+
     deleteByToken: (token: string) => Promise<void>;
 };
 
@@ -96,6 +103,31 @@ export const createTokenRepository = (
                     },
                 }),
             ]);
+        },
+
+        createEmailVerificationToken: async (userId, input) => {
+            await prisma.$transaction([
+                prisma.token.deleteMany({
+                    where: {
+                        userId,
+                        type: TokenTypeEnum.EmailVerification,
+                    },
+                }),
+
+                prisma.token.create({
+                    data: {
+                        ...input,
+                        userId,
+                        type: TokenTypeEnum.EmailVerification,
+                    },
+                }),
+            ]);
+        },
+
+        deleteEmailVerificationTokensByUser: async (userId) => {
+            await prisma.token.deleteMany({
+                where: { userId, type: TokenTypeEnum.EmailVerification },
+            });
         },
 
         deleteByToken: async (token) => {

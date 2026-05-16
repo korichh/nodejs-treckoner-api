@@ -7,11 +7,23 @@ import {
     loginUserResponseSchema,
     logoutUserResponseSchema,
     refreshUserTokensResponseSchema,
+    registerUserBodySchema,
+    registerUserResponseSchema,
+    resendOtpBodySchema,
+    resendOtpResponseSchema,
     resetPasswordBodySchema,
     resetPasswordResponseSchema,
+    setPasswordBodySchema,
+    setPasswordResponseSchema,
+    verifyEmailBodySchema,
+    verifyEmailResponseSchema,
 } from "@/lib/validation/auth/auth.schema.js";
 
 enum AuthRoutes {
+    Register = "/register",
+    VerifyEmail = "/verify-email",
+    ResendOtp = "/resend-otp",
+    SetPassword = "/set-password",
     Login = "/login",
     Refresh = "/refresh",
     Logout = "/logout",
@@ -23,6 +35,66 @@ export const createAuthRoutes = (
     fastify: FastifyInstance,
     authHandler: AuthHandler
 ) => {
+    fastify.post(
+        AuthRoutes.Register,
+        {
+            schema: {
+                tags: ["auth"],
+                summary: "Register user",
+                body: registerUserBodySchema,
+                response: {
+                    "200": registerUserResponseSchema,
+                },
+            },
+        },
+        authHandler.registerUser
+    );
+
+    fastify.post(
+        AuthRoutes.VerifyEmail,
+        {
+            schema: {
+                tags: ["auth"],
+                summary: "Verify email with OTP code",
+                body: verifyEmailBodySchema,
+                response: {
+                    "200": verifyEmailResponseSchema,
+                },
+            },
+        },
+        authHandler.verifyEmail
+    );
+
+    fastify.post(
+        AuthRoutes.ResendOtp,
+        {
+            schema: {
+                tags: ["auth"],
+                summary: "Resend OTP verification code",
+                body: resendOtpBodySchema,
+                response: {
+                    "200": resendOtpResponseSchema,
+                },
+            },
+        },
+        authHandler.resendOtp
+    );
+
+    fastify.post(
+        AuthRoutes.SetPassword,
+        {
+            schema: {
+                tags: ["auth"],
+                summary: "Set password after email verification",
+                body: setPasswordBodySchema,
+                response: {
+                    "200": setPasswordResponseSchema,
+                },
+            },
+        },
+        authHandler.setPassword
+    );
+
     fastify.post(
         AuthRoutes.Login,
         {

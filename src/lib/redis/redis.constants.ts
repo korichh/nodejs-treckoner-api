@@ -1,0 +1,2 @@
+export const REDIS_RETRY_DELAY_MIN_MS = 50;
+export const REDIS_RETRY_DELAY_MAX_MS = 2000;

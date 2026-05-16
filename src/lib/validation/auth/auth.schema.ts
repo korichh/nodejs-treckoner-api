@@ -1,6 +1,65 @@
 import z from "zod";
 import { emailSchema, passwordSchema } from "../shared.schema.js";
 
+export const registerUserBodySchema = z.object({
+    email: emailSchema,
+    firstName: z.string().trim().min(1),
+    lastName: z.string().trim().min(1),
+});
+
+export type RegisterUserBody = z.infer<typeof registerUserBodySchema>;
+
+export const registerUserResponseSchema = z.object({
+    message: z.string(),
+});
+
+export type RegisterUserResponse = z.infer<typeof registerUserResponseSchema>;
+
+export const verifyEmailBodySchema = z.object({
+    email: emailSchema,
+    otpCode: z.string().length(6),
+});
+
+export type VerifyEmailBody = z.infer<typeof verifyEmailBodySchema>;
+
+export const verifyEmailResponseSchema = z.object({
+    message: z.string(),
+    data: z.object({
+        verificationToken: z.string(),
+    }),
+});
+
+export type VerifyEmailResponse = z.infer<typeof verifyEmailResponseSchema>;
+
+export const resendOtpBodySchema = z.object({
+    email: emailSchema,
+});
+
+export type ResendOtpBody = z.infer<typeof resendOtpBodySchema>;
+
+export const resendOtpResponseSchema = z.object({
+    message: z.string(),
+});
+
+export type ResendOtpResponse = z.infer<typeof resendOtpResponseSchema>;
+
+export const setPasswordBodySchema = z.object({
+    verificationToken: z.string(),
+    password: passwordSchema,
+    confirmPassword: passwordSchema,
+});
+
+export type SetPasswordBody = z.infer<typeof setPasswordBodySchema>;
+
+export const setPasswordResponseSchema = z.object({
+    message: z.string(),
+    data: z.object({
+        accessToken: z.string(),
+    }),
+});
+
+export type SetPasswordResponse = z.infer<typeof setPasswordResponseSchema>;
+
 export const loginUserBodySchema = z.object({
     email: emailSchema,
     password: passwordSchema,

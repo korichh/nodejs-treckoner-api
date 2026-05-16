@@ -1,3 +1,4 @@
+import { Redis } from "ioredis";
 import { FastifyReply } from "fastify";
 import { AwilixContainer } from "awilix";
 import { EnvConfig } from "@/plugins/env.js";
@@ -9,6 +10,7 @@ declare module "fastify" {
     export interface FastifyInstance {
         config: EnvConfig;
         prisma: PrismaClient;
+        redis: Redis;
         di: AwilixContainer<Cradle>;
 
         authenticate: (

@@ -4,6 +4,7 @@ export enum JwtType {
     Access = "access",
     Refresh = "refresh",
     ResetPassword = "reset_password",
+    EmailVerification = "email_verification",
 }
 
 export type AuthJwtFields = {
@@ -11,6 +12,10 @@ export type AuthJwtFields = {
 };
 
 export type ResetJwtFields = {
+    userId: string;
+};
+
+export type EmailVerificationJwtFields = {
     userId: string;
 };
 

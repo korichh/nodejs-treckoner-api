@@ -1,12 +1,29 @@
 import { PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
-import { UserSelect, userSelectFields } from "./user.repository.const.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
+import {
+    UserRegisterSelect,
+    UserSelect,
+    userRegisterSelectFields,
+    userSelectFields,
+} from "./user.repository.const.js";
 
 export type UserRepository = BaseRepository<"user"> & {
     findUserById: (id: string) => Promise<UserSelect | null>;
 
     findUserByEmail: (email: string) => Promise<UserSelect | null>;
+
+    findUserForRegister: (email: string) => Promise<UserRegisterSelect | null>;
+
+    createUser: (input: {
+        email: string;
+        firstName: string;
+        lastName: string;
+    }) => Promise<UserSelect>;
+
+    verifyUser: (userId: string) => Promise<void>;
+
+    setPassword: (userId: string, passwordHash: string) => Promise<void>;
 
     resetPassword: (userId: string, passwordHash: string) => Promise<void>;
 };
@@ -28,6 +45,36 @@ export const createUserRepository = (prisma: PrismaClient): UserRepository => {
             return prisma.user.findUnique({
                 where: { email },
                 select: userSelectFields,
+            });
+        },
+
+        findUserForRegister: (email) => {
+            return prisma.user.findUnique({
+                where: { email },
+                select: userRegisterSelectFields,
+            });
+        },
+
+        createUser: (input) => {
+            return prisma.user.create({
+                data: input,
+                select: userSelectFields,
+            });
+        },
+
+        verifyUser: async (userId) => {
+            await prisma.user.update({
+                where: { id: userId },
+                data: { isVerified: true },
+                select: { id: true },
+            });
+        },
+
+        setPassword: async (userId, passwordHash) => {
+            await prisma.user.update({
+                where: { id: userId },
+                data: { passwordHash },
+                select: { id: true },
             });
         },
 
