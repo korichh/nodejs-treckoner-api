@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers */
 import ms, { StringValue } from "ms";
 import { Redis } from "ioredis";
 import { randomInt } from "crypto";
@@ -8,7 +9,7 @@ import {
     OTP_CODE_MIN,
     OTP_KEY_PREFIX,
     OTP_LOCK_KEY_PREFIX,
-} from "./otp.constants.js";
+} from "./otp.const.js";
 
 type OtpEntry = {
     code: string;

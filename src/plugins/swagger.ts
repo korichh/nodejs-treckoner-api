@@ -50,6 +50,7 @@ const configureSwagger = async (fastify: FastifyInstance) => {
 };
 
 export default fp(configureSwagger, {
+    name: FastifyPlugin.Swagger,
     dependencies: [FastifyPlugin.Env],
     // Do not encapsulate to get the endpoints from the routes.
     encapsulate: false,

@@ -5,7 +5,7 @@ import { FastifyPlugin } from "@/lib/fastify/fastify.constant.js";
 import {
     REDIS_RETRY_DELAY_MAX_MS,
     REDIS_RETRY_DELAY_MIN_MS,
-} from "@/lib/redis/redis.constants.js";
+} from "@/lib/redis/redis.const.js";
 
 const configureRedis = async (fastify: FastifyInstance) => {
     const redis = new Redis(fastify.config.REDIS_URL, {

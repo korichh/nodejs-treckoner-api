@@ -3,6 +3,8 @@ import { AuthHandler } from "./auth.handler.js";
 import {
     forgotPasswordBodySchema,
     forgotPasswordResponseSchema,
+    googleCallbackBodySchema,
+    googleCallbackResponseSchema,
     loginUserBodySchema,
     loginUserResponseSchema,
     logoutUserResponseSchema,
@@ -29,6 +31,7 @@ enum AuthRoutes {
     Logout = "/logout",
     ForgotPassword = "/forgot-password",
     ResetPassword = "/reset-password",
+    GoogleCallback = "/google/callback",
 }
 
 export const createAuthRoutes = (
@@ -166,5 +169,20 @@ export const createAuthRoutes = (
             },
         },
         authHandler.resetPassword
+    );
+
+    fastify.post(
+        AuthRoutes.GoogleCallback,
+        {
+            schema: {
+                tags: ["auth"],
+                summary: "Google OAuth Callback",
+                body: googleCallbackBodySchema,
+                response: {
+                    "200": googleCallbackResponseSchema,
+                },
+            },
+        },
+        authHandler.googleCallback
     );
 };

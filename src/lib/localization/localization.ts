@@ -26,10 +26,11 @@ export const localization = {
         setPassword: "Password set successfully",
         userAlreadyExists: "User with this email already exists",
         userAlreadyVerified: "Account is already verified",
-        passwordAlreadySet: "Password is already set",
         invalidOtpCode: "Invalid verification code",
         otpLocked:
             "Too many failed attempts. Please request a new verification code",
+        invalidOAuthState: "Invalid OAuth state provided",
+        googleCallback: "User logged in with Google",
     },
     user: {
         getMe: "User retrieved",

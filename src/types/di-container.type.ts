@@ -5,6 +5,7 @@ import { EnvConfig } from "@/plugins/env.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { PrismaClient } from "@prisma/client/extension";
 import { TokenService } from "@/lib/auth/token.service.js";
+import { OAuthService } from "@/lib/auth/oauth.service.js";
 import { EmailService } from "@/lib/email/email.service.js";
 import { UserService } from "@/modules/user/user.service.js";
 import { UserHandler } from "@/modules/user/user.handler.js";
@@ -14,12 +15,15 @@ import { UserRepository } from "@/database/repositories/user/user.repository.js"
 import { ApplicationService } from "@/modules/application/application.service.js";
 import { ApplicationHandler } from "@/modules/application/application.handler.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
+import { OAuthAccountRepository } from "@/database/repositories/oauth-account/oauth-account.repository.js";
 
 export type Cradle = {
     log: FastifyBaseLogger;
     prisma: PrismaClient;
     redis: Redis;
     config: EnvConfig;
+
+    oauthAccountRepository: OAuthAccountRepository;
 
     jwt: JWT;
 
@@ -41,4 +45,6 @@ export type Cradle = {
 
     applicationService: ApplicationService;
     applicationHandler: ApplicationHandler;
+
+    oauthService: OAuthService;
 };

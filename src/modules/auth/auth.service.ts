@@ -1,13 +1,16 @@
+import axios from "axios";
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
 import { hashing } from "@/lib/hashing/hashing.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { TokenService } from "@/lib/auth/token.service.js";
+import { OAuthService } from "@/lib/auth/oauth.service.js";
 import { EmailService } from "@/lib/email/email.service.js";
 import { localization } from "@/lib/localization/localization.js";
 import { parseExpiresIn } from "@/lib/domain/auth/token.utils.js";
 import { buildUserInfo } from "@/lib/domain/auth/user-info.utils.js";
+import { parseOAuthStateQuery } from "@/lib/domain/auth/oauth.utils.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
 import {
@@ -24,8 +27,19 @@ import {
     ResetJwtFields,
 } from "@/lib/domain/auth/token.types.js";
 import {
+    getGoogleOAuthRedirectUri,
+    GOOGLE_PROVIDER,
+    GOOGLE_TOKEN_URL,
+    GOOGLE_USERINFO_URL,
+    GoogleTokenResponse,
+    GoogleUserInfoResponse,
+} from "@/lib/domain/auth/googleOAuth.js";
+import {
     ForgotPasswordBody,
     ForgotPasswordResponse,
+    GoogleCallbackBody,
+    GoogleCallbackResponse,
+    googleRedirectQuerySchema,
     LoginUserBody,
     LoginUserResponse,
     LogoutUserResponse,
@@ -76,6 +90,11 @@ export type AuthService = {
     resetPassword: (args: {
         body: ResetPasswordBody;
     }) => Promise<ResetPasswordResponse>;
+
+    googleCallback: (args: {
+        body: GoogleCallbackBody;
+        cookies: Record<string, string | undefined>;
+    }) => Promise<GoogleCallbackResponse & { refreshToken: string }>;
 };
 
 export const createAuthService = (
@@ -84,6 +103,7 @@ export const createAuthService = (
     tokenService: TokenService,
     tokenRepository: TokenRepository,
     otpService: OtpService,
+    oauthService: OAuthService,
     emailService: EmailService,
     log: FastifyBaseLogger
 ): AuthService => ({
@@ -136,7 +156,10 @@ export const createAuthService = (
             throw NotFoundError(localization.auth.userNotFound);
         }
 
-        if (user.isVerified && user.passwordHash) {
+        if (
+            user.isVerified &&
+            (user.oauthAccounts.length || user.passwordHash)
+        ) {
             throw BadRequestError(localization.auth.userAlreadyVerified);
         }
 
@@ -182,7 +205,10 @@ export const createAuthService = (
             };
         }
 
-        if (user.isVerified && user.passwordHash) {
+        if (
+            user.isVerified &&
+            (user.oauthAccounts.length || user.passwordHash)
+        ) {
             throw BadRequestError(localization.auth.userAlreadyVerified);
         }
 
@@ -218,8 +244,11 @@ export const createAuthService = (
             throw NotFoundError(localization.auth.userNotFound);
         }
 
-        if (user.passwordHash) {
-            throw ConflictError(localization.auth.passwordAlreadySet);
+        if (
+            user.isVerified &&
+            (user.oauthAccounts.length || user.passwordHash)
+        ) {
+            throw BadRequestError(localization.auth.userAlreadyVerified);
         }
 
         if (password !== confirmPassword) {
@@ -416,6 +445,51 @@ export const createAuthService = (
 
         return {
             message: localization.auth.resetPassword,
+        };
+    },
+
+    googleCallback: async ({ body, cookies }) => {
+        parseOAuthStateQuery(body.state, cookies, googleRedirectQuerySchema);
+
+        const { data: tokenData } = await axios.post<GoogleTokenResponse>(
+            GOOGLE_TOKEN_URL,
+            {
+                code: body.code,
+                client_id: config.GOOGLE_CLIENT_ID,
+                client_secret: config.GOOGLE_CLIENT_SECRET,
+                redirect_uri: getGoogleOAuthRedirectUri(config.FRONTEND_URL),
+                grant_type: "authorization_code",
+            }
+        );
+
+        const { data: googleData } = await axios.get<GoogleUserInfoResponse>(
+            GOOGLE_USERINFO_URL,
+            {
+                headers: {
+                    Authorization: `Bearer ${tokenData.access_token}`,
+                },
+            }
+        );
+
+        const { userId, tokens } = await oauthService.handleCallback({
+            provider: GOOGLE_PROVIDER,
+            providerId: googleData.id,
+            email: googleData.email,
+            firstName: googleData.given_name ?? "",
+            lastName: googleData.family_name ?? "",
+        });
+
+        await tokenRepository.createRefreshToken(userId, {
+            token: tokens.refreshToken,
+            expiresAt: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),
+        });
+
+        return {
+            refreshToken: tokens.refreshToken,
+            message: localization.auth.googleCallback,
+            data: {
+                accessToken: tokens.accessToken,
+            },
         };
     },
 });

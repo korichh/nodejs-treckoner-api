@@ -5,6 +5,7 @@ import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { parseExpiresIn } from "@/lib/domain/auth/token.utils.js";
 import {
     ForgotPasswordBody,
+    GoogleCallbackBody,
     LoginUserBody,
     RegisterUserBody,
     ResendOtpBody,
@@ -53,6 +54,11 @@ export type AuthHandler = {
 
     resetPassword: (
         request: FastifyRequest<{ Body: ResetPasswordBody }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    googleCallback: (
+        request: FastifyRequest<{ Body: GoogleCallbackBody }>,
         reply: FastifyReply
     ) => Promise<void>;
 };
@@ -147,6 +153,22 @@ export const createAuthHandler = (
             });
 
             return reply.status(200).send(data);
+        },
+
+        googleCallback: async (request, reply) => {
+            const { refreshToken, ...replyData } =
+                await authService.googleCallback({
+                    body: request.body,
+                    cookies: request.cookies,
+                });
+
+            reply.clearCookie("oauth_state");
+
+            reply.setCookie("refresh_token", refreshToken, {
+                expires: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),
+            });
+
+            return reply.status(200).send(replyData);
         },
     };
 };

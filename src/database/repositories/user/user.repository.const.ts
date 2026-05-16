@@ -7,6 +7,7 @@ export const userSelectFields = {
     lastName: true,
     passwordHash: true,
     isVerified: true,
+    oauthAccounts: { select: { id: true } },
 } satisfies Prisma.UserSelect;
 
 export type UserSelect = Prisma.UserGetPayload<{

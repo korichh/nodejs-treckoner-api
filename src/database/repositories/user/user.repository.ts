@@ -21,6 +21,14 @@ export type UserRepository = BaseRepository<"user"> & {
         lastName: string;
     }) => Promise<UserSelect>;
 
+    createOAuthUser: (input: {
+        email: string;
+        firstName: string;
+        lastName: string;
+        provider: string;
+        providerId: string;
+    }) => Promise<UserSelect>;
+
     verifyUser: (userId: string) => Promise<void>;
 
     setPassword: (userId: string, passwordHash: string) => Promise<void>;
@@ -58,6 +66,19 @@ export const createUserRepository = (prisma: PrismaClient): UserRepository => {
         createUser: (input) => {
             return prisma.user.create({
                 data: input,
+                select: userSelectFields,
+            });
+        },
+
+        createOAuthUser: ({ provider, providerId, ...userData }) => {
+            return prisma.user.create({
+                data: {
+                    ...userData,
+                    isVerified: true,
+                    oauthAccounts: {
+                        create: { provider, providerId },
+                    },
+                },
                 select: userSelectFields,
             });
         },

@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers */
 import z from "zod";
 import { emailSchema, passwordSchema } from "../shared.schema.js";
 
@@ -120,3 +121,25 @@ export const resetPasswordResponseSchema = z.object({
 });
 
 export type ResetPasswordResponse = z.infer<typeof resetPasswordResponseSchema>;
+
+export const googleRedirectQuerySchema = z.object({});
+
+export type GoogleRedirectQuery = z.infer<typeof googleRedirectQuerySchema>;
+
+export const googleCallbackBodySchema = z.object({
+    code: z.string(),
+    state: z.string(),
+});
+
+export type GoogleCallbackBody = z.infer<typeof googleCallbackBodySchema>;
+
+export const googleCallbackResponseSchema = z.object({
+    message: z.string(),
+    data: z.object({
+        accessToken: z.string(),
+    }),
+});
+
+export type GoogleCallbackResponse = z.infer<
+    typeof googleCallbackResponseSchema
+>;

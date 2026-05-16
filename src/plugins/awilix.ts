@@ -48,5 +48,5 @@ const configureAwilix = async (fastify: FastifyInstance) => {
 
 export default fp(configureAwilix, {
     name: FastifyPlugin.Awilix,
-    dependencies: [FastifyPlugin.Prisma, FastifyPlugin.Env, FastifyPlugin.Jwt],
+    dependencies: [FastifyPlugin.Prisma, FastifyPlugin.Env, FastifyPlugin.Jwt, FastifyPlugin.Redis],
 });

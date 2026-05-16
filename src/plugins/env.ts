@@ -1,3 +1,4 @@
+/* eslint-disable no-magic-numbers */
 import fp from "fastify-plugin";
 import { z } from "zod";
 import { FastifyInstance } from "fastify";
@@ -24,6 +25,9 @@ const envConfigSchema = z.object({
 
     SMTP_USER: z.string(),
     SMTP_PASS: z.string(),
+
+    GOOGLE_CLIENT_ID: z.string(),
+    GOOGLE_CLIENT_SECRET: z.string(),
 });
 
 export type EnvConfig = z.infer<typeof envConfigSchema>;
