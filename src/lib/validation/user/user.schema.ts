@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PaymentPlanEnum, PlatformRoleEnum } from "@prisma/client";
 
 export const getMeResponseSchema = z.object({
     message: z.string(),
@@ -7,6 +8,9 @@ export const getMeResponseSchema = z.object({
         email: z.email(),
         firstName: z.string(),
         lastName: z.string(),
+        isVerified: z.boolean(),
+        platformRole: z.enum(PlatformRoleEnum),
+        paymentPlan: z.enum(PaymentPlanEnum),
     }),
 });
 

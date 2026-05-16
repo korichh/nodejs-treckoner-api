@@ -93,9 +93,10 @@ export const createAuthHandler = (
         },
 
         setPassword: async (request, reply) => {
-            const { refreshToken, ...replyData } = await authService.setPassword(
-                { body: request.body }
-            );
+            const { refreshToken, ...replyData } =
+                await authService.setPassword({
+                    body: request.body,
+                });
 
             reply.setCookie("refresh_token", refreshToken, {
                 expires: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),

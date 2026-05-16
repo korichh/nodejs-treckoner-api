@@ -28,6 +28,13 @@ const envConfigSchema = z.object({
 
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
+
+    STRIPE_SECRET_KEY: z.string(),
+    STRIPE_WEBHOOK_SECRET: z.string(),
+    STRIPE_PRICE_PREMIUM_MONTHLY_ID: z.string(),
+    STRIPE_PRICE_PREMIUM_YEARLY_ID: z.string(),
+    STRIPE_PRICE_BUSINESS_MONTHLY_ID: z.string(),
+    STRIPE_PRICE_BUSINESS_YEARLY_ID: z.string(),
 });
 
 export type EnvConfig = z.infer<typeof envConfigSchema>;

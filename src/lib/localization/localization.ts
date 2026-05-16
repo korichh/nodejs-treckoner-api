@@ -41,4 +41,17 @@ export const localization = {
         dontHavePlan: "You don't have the required payment plan",
         dontHavePermission: "You don't have the required permission",
     },
+    billing: {
+        createCheckoutSession: "Checkout session created",
+        createPortalSession: "Portal session created",
+        webhookProcessed: "Webhook processed",
+        subscriptionNotFound: "Subscription not found",
+        activeSubscriptionExists: "You already have an active subscription. Manage it via the billing portal",
+        invalidWebhookSignature: "Invalid webhook signature",
+        unknownPriceId: "Unknown price ID",
+        noCheckoutSession: "Unable to create checkout session",
+        getSubscription: "Subscription retrieved",
+        noActiveSubscription: "No active subscription found",
+        planChanged: "Subscription plan updated",
+    },
 };

@@ -1,5 +1,5 @@
-import { PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { PaymentPlanEnum, PrismaClient } from "@prisma/client";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import {
     UserRegisterSelect,
@@ -9,6 +9,8 @@ import {
 } from "./user.repository.const.js";
 
 export type UserRepository = BaseRepository<"user"> & {
+    updatePaymentPlan: (userId: string, plan: PaymentPlanEnum) => Promise<void>;
+
     findUserById: (id: string) => Promise<UserSelect | null>;
 
     findUserByEmail: (email: string) => Promise<UserSelect | null>;
@@ -95,6 +97,14 @@ export const createUserRepository = (prisma: PrismaClient): UserRepository => {
             await prisma.user.update({
                 where: { id: userId },
                 data: { passwordHash },
+                select: { id: true },
+            });
+        },
+
+        updatePaymentPlan: async (userId, plan) => {
+            await prisma.user.update({
+                where: { id: userId },
+                data: { paymentPlan: plan },
                 select: { id: true },
             });
         },

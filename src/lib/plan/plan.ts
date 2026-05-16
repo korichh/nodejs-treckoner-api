@@ -5,3 +5,10 @@ export const planOrder: Record<PaymentPlanEnum, number> = {
     [PaymentPlanEnum.Premium]: 1,
     [PaymentPlanEnum.Business]: 2,
 };
+
+export const UPGRADABLE_PLANS = [
+    PaymentPlanEnum.Premium,
+    PaymentPlanEnum.Business,
+];
+
+export const TRIAL_PERIOD_DAYS = 7;

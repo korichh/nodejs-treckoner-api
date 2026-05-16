@@ -261,6 +261,8 @@ export const createAuthService = (
 
         await tokenRepository.deleteEmailVerificationTokensByUser(user.id);
 
+        await emailService.sendWelcomeEmail({ to: user.email, firstName: user.firstName });
+
         const userInfo = buildUserInfo(user);
 
         const tokens = tokenService.generateAuthTokens({ userInfo });
@@ -471,7 +473,7 @@ export const createAuthService = (
             }
         );
 
-        const { userId, tokens } = await oauthService.handleCallback({
+        const { userId, isNew, tokens } = await oauthService.handleCallback({
             provider: GOOGLE_PROVIDER,
             providerId: googleData.id,
             email: googleData.email,
@@ -483,6 +485,13 @@ export const createAuthService = (
             token: tokens.refreshToken,
             expiresAt: parseExpiresIn(config.JWT_REFRESH_EXPIRES_IN),
         });
+
+        if (isNew) {
+            await emailService.sendWelcomeEmail({
+                to: googleData.email,
+                firstName: googleData.given_name ?? "",
+            });
+        }
 
         return {
             refreshToken: tokens.refreshToken,

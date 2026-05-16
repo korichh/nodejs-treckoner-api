@@ -10,4 +10,5 @@ export enum FastifyPlugin {
     Redis = "redis",
     Swagger = "swagger",
     Permission = "permission",
+    Stripe = "stripe",
 }

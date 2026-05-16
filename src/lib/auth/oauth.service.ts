@@ -16,6 +16,7 @@ export type OAuthService = {
         lastName: string;
     }) => Promise<{
         userId: string;
+        isNew: boolean;
         tokens: {
             accessToken: string;
             refreshToken: string;
@@ -55,7 +56,7 @@ export const createOAuthService = (
 
                 const tokens = tokenService.generateAuthTokens({ userInfo });
 
-                return { userId: user.id, tokens };
+                return { userId: user.id, isNew: false, tokens };
             }
 
             const existingUser = await userRepository.findUserByEmail(email);
@@ -83,7 +84,7 @@ export const createOAuthService = (
 
                 const tokens = tokenService.generateAuthTokens({ userInfo });
 
-                return { userId: existingUser.id, tokens };
+                return { userId: existingUser.id, isNew: false, tokens };
             }
 
             let user;
@@ -134,14 +135,14 @@ export const createOAuthService = (
 
                 const tokens = tokenService.generateAuthTokens({ userInfo });
 
-                return { userId: racedUser.id, tokens };
+                return { userId: racedUser.id, isNew: false, tokens };
             }
 
             const userInfo = buildUserInfo(user);
 
             const tokens = tokenService.generateAuthTokens({ userInfo });
 
-            return { userId: user.id, tokens };
+            return { userId: user.id, isNew: true, tokens };
         },
     };
 };

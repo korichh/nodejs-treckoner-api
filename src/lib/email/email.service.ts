@@ -9,6 +9,19 @@ export type EmailService = {
     }) => Promise<void>;
 
     sendOtpEmail: (args: { to: string; otpCode: string }) => Promise<void>;
+
+    sendWelcomeEmail: (args: { to: string; firstName: string }) => Promise<void>;
+
+    sendSubscriptionStartedEmail: (args: {
+        to: string;
+        plan: string;
+    }) => Promise<void>;
+
+    sendTrialEndingEmail: (args: { to: string }) => Promise<void>;
+
+    sendPaymentFailedEmail: (args: { to: string }) => Promise<void>;
+
+    sendSubscriptionCancelledEmail: (args: { to: string }) => Promise<void>;
 };
 
 export const createEmailService = (config: EnvConfig): EmailService => {
@@ -36,6 +49,51 @@ export const createEmailService = (config: EnvConfig): EmailService => {
                 to,
                 subject: "Your verification code",
                 text: `Your verification code is: ${otpCode}\n\nIt expires in ${config.OTP_EXPIRES_IN}. Do not share it with anyone.`,
+            });
+        },
+
+        sendWelcomeEmail: async ({ to, firstName }) => {
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: "Welcome!",
+                text: `Hi ${firstName},\n\nWelcome! Your account is ready. You're on the Free plan — upgrade anytime to unlock more features.`,
+            });
+        },
+
+        sendSubscriptionStartedEmail: async ({ to, plan }) => {
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: "Your subscription has started",
+                text: `Your ${plan} subscription is now active. Enjoy your 7-day free trial — you won't be charged until it ends.`,
+            });
+        },
+
+        sendTrialEndingEmail: async ({ to }) => {
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: "Your trial ends in 3 days",
+                text: "Your free trial ends in 3 days. Make sure your payment method is up to date to keep access without interruption.",
+            });
+        },
+
+        sendPaymentFailedEmail: async ({ to }) => {
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: "Payment failed — action required",
+                text: "We couldn't process your payment. Please update your payment method to avoid losing access to your subscription.",
+            });
+        },
+
+        sendSubscriptionCancelledEmail: async ({ to }) => {
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: "Your subscription has been cancelled",
+                text: "Your subscription has been cancelled. You'll keep access until the end of your current billing period.",
             });
         },
     };
