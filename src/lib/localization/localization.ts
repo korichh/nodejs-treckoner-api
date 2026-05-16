@@ -35,4 +35,10 @@ export const localization = {
     user: {
         getMe: "User retrieved",
     },
+    permission: {
+        userNotVerified: "Account is not verified",
+        dontHaveRole: "You don't have the required role",
+        dontHavePlan: "You don't have the required payment plan",
+        dontHavePermission: "You don't have the required permission",
+    },
 };

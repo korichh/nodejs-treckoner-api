@@ -76,7 +76,12 @@ const configureJwt = async (fastify: FastifyInstance) => {
 
         const user = await fastify.prisma.user.findUnique({
             where: { id: accessPayload.userInfo.id },
-            select: { id: true },
+            select: {
+                id: true,
+                isVerified: true,
+                platformRole: true,
+                paymentPlan: true,
+            },
         });
 
         if (!user) {

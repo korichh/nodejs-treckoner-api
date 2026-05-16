@@ -12,7 +12,7 @@
         "prepare": "husky",
         "tsc-check": "tsc --noEmit",
         "lint": "eslint --ignore-pattern \"test/*\" --color",
-        "lint:fix": "eslint --ignore-pattern \"test/*\" --color --fix",
+        "lint:fix": "eslint --ignore-pattern \"test/*\" --color --fix ./src",
         "format": "prettier --write",
         "commitlint": "commitlint --edit",
         "prisma:push": "prisma db push",
