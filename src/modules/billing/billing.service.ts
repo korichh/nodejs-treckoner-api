@@ -107,7 +107,7 @@ export const createBillingService = (
             userInfo.id
         );
 
-        if (!subscription) {
+        if (!subscription?.stripeCustomerId) {
             throw NotFoundError(localization.billing.subscriptionNotFound);
         }
 

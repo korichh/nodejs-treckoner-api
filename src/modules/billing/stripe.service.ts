@@ -93,6 +93,7 @@ export const createStripeService = (
                 await emailService.sendSubscriptionStartedEmail({
                     to: user.email,
                     plan,
+                    isTrial: stripeSubscription.status === "trialing",
                 });
             }
 
@@ -208,7 +209,7 @@ export const createStripeService = (
                         stripeSubscriptionId
                     );
 
-            if (!subscription) {
+            if (!subscription?.stripeCustomerId) {
                 break;
             }
 
@@ -245,7 +246,7 @@ export const createStripeService = (
                         stripeSubscriptionId
                     );
 
-            if (!subscription?.currentPeriodEnd) {
+            if (!subscription?.currentPeriodEnd || !subscription.stripeCustomerId) {
                 break;
             }
 
@@ -286,6 +287,28 @@ export const createStripeService = (
             if (user) {
                 await emailService.sendTrialEndingEmail({ to: user.email });
             }
+
+            break;
+        }
+
+        case "customer.deleted": {
+            const customer = event.data.object;
+
+            const subscription =
+                    await subscriptionRepository.findByStripeCustomerId(
+                        customer.id
+                    );
+
+            if (!subscription) {
+                break;
+            }
+
+            await subscriptionRepository.clearCustomer(customer.id);
+
+            await userRepository.updatePaymentPlan(
+                subscription.userId,
+                PaymentPlanEnum.Free
+            );
 
             break;
         }

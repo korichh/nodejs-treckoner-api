@@ -13,6 +13,10 @@ export type SubscriptionRepository = BaseRepository<"subscription"> & {
         stripeSubscriptionId: string
     ) => Promise<SubscriptionSelect | null>;
 
+    findByStripeCustomerId: (
+        stripeCustomerId: string
+    ) => Promise<SubscriptionSelect | null>;
+
     saveStripeCustomer: (
         userId: string,
         stripeCustomerId: string
@@ -30,6 +34,8 @@ export type SubscriptionRepository = BaseRepository<"subscription"> & {
     ) => Promise<void>;
 
     clearSubscription: (stripeSubscriptionId: string) => Promise<void>;
+
+    clearCustomer: (stripeCustomerId: string) => Promise<void>;
 };
 
 export const createSubscriptionRepository = (
@@ -50,6 +56,13 @@ export const createSubscriptionRepository = (
         findByStripeSubscriptionId: (stripeSubscriptionId) => {
             return prisma.subscription.findUnique({
                 where: { stripeSubscriptionId },
+                select: subscriptionSelectFields,
+            });
+        },
+
+        findByStripeCustomerId: (stripeCustomerId) => {
+            return prisma.subscription.findUnique({
+                where: { stripeCustomerId },
                 select: subscriptionSelectFields,
             });
         },
@@ -79,6 +92,20 @@ export const createSubscriptionRepository = (
                     stripeSubscriptionId: null,
                     stripeStatus: null,
                     currentPeriodEnd: null,
+                },
+                select: { id: true },
+            });
+        },
+
+        clearCustomer: async (stripeCustomerId) => {
+            await prisma.subscription.update({
+                where: { stripeCustomerId },
+                data: {
+                    stripeCustomerId: null,
+                    stripeSubscriptionId: null,
+                    stripeStatus: null,
+                    currentPeriodEnd: null,
+                    cancelAtPeriodEnd: false,
                 },
                 select: { id: true },
             });

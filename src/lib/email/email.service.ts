@@ -15,6 +15,7 @@ export type EmailService = {
     sendSubscriptionStartedEmail: (args: {
         to: string;
         plan: string;
+        isTrial: boolean;
     }) => Promise<void>;
 
     sendTrialEndingEmail: (args: { to: string }) => Promise<void>;
@@ -61,12 +62,14 @@ export const createEmailService = (config: EnvConfig): EmailService => {
             });
         },
 
-        sendSubscriptionStartedEmail: async ({ to, plan }) => {
+        sendSubscriptionStartedEmail: async ({ to, plan, isTrial }) => {
             await transporter.sendMail({
                 from: config.SMTP_USER,
                 to,
                 subject: "Your subscription has started",
-                text: `Your ${plan} subscription is now active. Enjoy your 7-day free trial — you won't be charged until it ends.`,
+                text: isTrial
+                    ? `Your ${plan} subscription is now active. Enjoy your 7-day free trial — you won't be charged until it ends.`
+                    : `Your ${plan} subscription is now active.`,
             });
         },
 
