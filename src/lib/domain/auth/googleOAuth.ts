@@ -1,6 +1,6 @@
 export const GOOGLE_PROVIDER = "google";
 
-export const GOOGLE_OAUTH_REDIRECT_PATH = "/auth/login/google";
+export const GOOGLE_OAUTH_REDIRECT_PATH = "/login/google";
 
 export const GOOGLE_OAUTH_START_PATH = "/api/auth/google";
 

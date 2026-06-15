@@ -361,7 +361,7 @@ type ResetPasswordResponse = {
 
 Redirects the browser to Google's OAuth 2.0 authorization endpoint. Generates a CSRF state nonce (64 hex characters), base64-encodes it together with any query parameters forwarded from the client, and stores it in an `oauth_state` cookie.
 
-**Redirect URI sent to Google:** `{FRONTEND_URL}/auth/login/google`  
+**Redirect URI sent to Google:** `{FRONTEND_URL}/login/google`  
 **Scopes requested:** `email`, `profile`, `openid`
 
 ### Request
@@ -548,7 +548,7 @@ Client                  Server                          Google
   │                        ├─ Set-Cookie: oauth_state      │
   │◄──── 302 redirect ─────┤──────────────────────────────►│
   │                                                        │
-  │◄──── redirect to {FRONTEND_URL}/auth/login/google?code=...&state=...
+  │◄──── redirect to {FRONTEND_URL}/login/google?code=...&state=...
   │
   ├─POST /api/auth/google/callback (code, state)
   │                        │
@@ -956,7 +956,7 @@ curl -X POST http://localhost:3000/api/auth/reset-password \
 # Step 1 — redirect user's browser to:
 #   GET http://localhost:3000/api/auth/google
 # The browser follows the 302 to Google, authenticates, then Google redirects to:
-#   {FRONTEND_URL}/auth/login/google?code=<code>&state=<state>
+#   {FRONTEND_URL}/login/google?code=<code>&state=<state>
 
 # Step 2 — frontend posts code + state back:
 curl -X POST http://localhost:3000/api/auth/google/callback \

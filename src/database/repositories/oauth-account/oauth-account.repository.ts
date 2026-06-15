@@ -31,9 +31,16 @@ export const createOAuthAccountRepository = (
         },
 
         linkAccount: async (userId, provider, providerId) => {
-            await prisma.oAuthAccount.create({
-                data: { userId, provider, providerId },
-            });
+            await prisma.$transaction([
+                prisma.oAuthAccount.create({
+                    data: { userId, provider, providerId },
+                }),
+
+                prisma.user.update({
+                    where: { id: userId },
+                    data: { isVerified: true },
+                }),
+            ]);
         },
     };
 };
