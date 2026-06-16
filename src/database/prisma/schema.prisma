@@ -23,19 +23,22 @@ enum PaymentPlanEnum {
 }
 
 model User {
-  id           String  @id @default(uuid()) @db.Uuid
-  email        String  @unique
-  passwordHash String? @map("password_hash")
-  firstName    String  @map("first_name")
-  lastName     String  @map("last_name")
-  isVerified   Boolean @default(false) @map("is_verified")
-
+  id           String           @id @default(uuid()) @db.Uuid
+  email        String           @unique
+  passwordHash String?          @map("password_hash")
+  firstName    String           @map("first_name")
+  lastName     String           @map("last_name")
+  avatar       String?
+  isVerified   Boolean          @default(false) @map("is_verified")
   platformRole PlatformRoleEnum @default(User)
   paymentPlan  PaymentPlanEnum  @default(Free)
 
   tokens        Token[]
   oauthAccounts OAuthAccount[]
   subscription  Subscription?
+  preferences   UserPreferences?
+  portfolios    Portfolio[]
+  tags          Tag[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -98,4 +101,123 @@ model OAuthAccount {
   @@unique([provider, providerId])
   @@index([userId])
   @@map("oauth_accounts")
+}
+
+enum ThemeEnum {
+  Dark  @map("dark")
+  Light @map("light")
+
+  @@map("theme_enum")
+}
+
+model UserPreferences {
+  id              String    @id @default(uuid()) @db.Uuid
+  theme           ThemeEnum @default(Dark)
+  displayCurrency String    @default("USD") @map("display_currency")
+  defaultFeeRate  Decimal?  @map("default_fee_rate") @db.Decimal(8, 6)
+
+  lastPortfolioId String?    @map("last_portfolio_id") @db.Uuid
+  lastPortfolio   Portfolio? @relation(fields: [lastPortfolioId], references: [id], onDelete: SetNull)
+
+  userId String @unique @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_preferences")
+}
+
+enum PortfolioTypeEnum {
+  Spot    @map("spot")
+  Futures @map("futures")
+
+  @@map("portfolio_type_enum")
+}
+
+model Portfolio {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  type        PortfolioTypeEnum
+  description String?
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  trades           Trade[]
+  lastActiveInPref UserPreferences[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("portfolios")
+}
+
+enum TradeSideEnum {
+  Buy   @map("buy")
+  Sell  @map("sell")
+  Long  @map("long")
+  Short @map("short")
+
+  @@map("trade_side_enum")
+}
+
+model Trade {
+  id         String        @id @default(uuid()) @db.Uuid
+  side       TradeSideEnum
+  coinId     String        @map("coin_id")
+  coinName   String        @map("coin_name")
+  price      Decimal       @db.Decimal(24, 8)
+  amount     Decimal       @db.Decimal(24, 8)
+  feeRate    Decimal       @default(0) @map("fee_rate") @db.Decimal(8, 6)
+  executedAt DateTime      @map("executed_at")
+  note       String?
+
+  // Futures specific fields
+  leverage         Decimal? @db.Decimal(8, 2)
+  margin           Decimal? @db.Decimal(24, 8)
+  liquidationPrice Decimal? @map("liquidation_price") @db.Decimal(24, 8)
+
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  tags TradeTag[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([portfolioId])
+  @@index([portfolioId, coinName])
+  @@index([portfolioId, executedAt])
+  @@map("trades")
+}
+
+model Tag {
+  id    String @id @default(uuid()) @db.Uuid
+  name  String
+  color String @default("#6366f1")
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  trades TradeTag[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("tags")
+}
+
+model TradeTag {
+  tradeId String @map("trade_id") @db.Uuid
+  trade   Trade  @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  tagId String @map("tag_id") @db.Uuid
+  tag   Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([tradeId, tagId])
+  @@map("trade_tags")
 }
