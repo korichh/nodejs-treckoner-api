@@ -10,7 +10,7 @@ export const extendCradle = (namePascal, nameCamel, nameKebab) => {
     let diContent = fs.readFileSync(diContainerPath, "utf8");
 
     if (!diContent.includes(`${namePascal}Repository`)) {
-        const importMarker = 'import { EnvConfig } from "./env.type.js";';
+        const importMarker = 'import { FastifyBaseLogger } from "fastify";';
 
         const newImports = `
 import { ${namePascal}Repository } from "@/database/repositories/${nameKebab}/${nameKebab}.repository.js";`;

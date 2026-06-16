@@ -140,6 +140,7 @@ model Portfolio {
   name        String
   type        PortfolioTypeEnum
   description String?
+  deletedAt   DateTime?         @map("deleted_at")
 
   userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

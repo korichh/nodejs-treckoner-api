@@ -1,0 +1,1 @@
+export const PORTFOLIO_SOFT_DELETE_GRACE_DAYS = 7;

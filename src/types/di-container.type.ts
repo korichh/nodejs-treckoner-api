@@ -15,10 +15,13 @@ import { AuthHandler } from "@/modules/auth/auth.handler.js";
 import { StripeService } from "@/modules/billing/stripe.service.js";
 import { BillingService } from "@/modules/billing/billing.service.js";
 import { BillingHandler } from "@/modules/billing/billing.handler.js";
+import { PortfolioService } from "@/modules/portfolio/portfolio.service.js";
+import { PortfolioHandler } from "@/modules/portfolio/portfolio.handler.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import { ApplicationService } from "@/modules/application/application.service.js";
 import { ApplicationHandler } from "@/modules/application/application.handler.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
+import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import { SubscriptionRepository } from "@/database/repositories/subscription/subscription.repository.js";
 import { OAuthAccountRepository } from "@/database/repositories/oauth-account/oauth-account.repository.js";
 
@@ -28,6 +31,11 @@ export type Cradle = {
     redis: Redis;
     stripe: Stripe;
     config: EnvConfig;
+
+    portfolioRepository: PortfolioRepository;
+
+    portfolioService: PortfolioService;
+    portfolioHandler: PortfolioHandler;
 
     subscriptionRepository: SubscriptionRepository;
     oauthAccountRepository: OAuthAccountRepository;
