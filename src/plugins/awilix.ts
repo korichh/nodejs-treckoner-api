@@ -26,6 +26,7 @@ const configureAwilix = async (fastify: FastifyInstance) => {
         config: asValue(fastify.config),
         jwt: asValue(fastify.jwt),
         stripe: asValue(fastify.stripe),
+        bullmq: asValue(fastify.bullmq),
     });
 
     // Register dependencies from the application: repositories, services, route handlers
@@ -49,5 +50,11 @@ const configureAwilix = async (fastify: FastifyInstance) => {
 
 export default fp(configureAwilix, {
     name: FastifyPlugin.Awilix,
-    dependencies: [FastifyPlugin.Prisma, FastifyPlugin.Env, FastifyPlugin.Jwt, FastifyPlugin.Redis, FastifyPlugin.Stripe],
+    dependencies: [
+        FastifyPlugin.Prisma,
+        FastifyPlugin.Env,
+        FastifyPlugin.Jwt,
+        FastifyPlugin.Redis,
+        FastifyPlugin.Stripe,
+    ],
 });

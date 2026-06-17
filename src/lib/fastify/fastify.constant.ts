@@ -11,4 +11,5 @@ export enum FastifyPlugin {
     Swagger = "swagger",
     Permission = "permission",
     Stripe = "stripe",
+    Bullmq = "bullmq",
 }

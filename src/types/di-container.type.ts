@@ -3,6 +3,7 @@ import { Redis } from "ioredis";
 import { JWT } from "@fastify/jwt";
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
+import { Bullmq } from "@/plugins/bullmq.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { PrismaClient } from "@prisma/client/extension";
 import { TokenService } from "@/lib/auth/token.service.js";
@@ -30,6 +31,7 @@ export type Cradle = {
     prisma: PrismaClient;
     redis: Redis;
     stripe: Stripe;
+    bullmq: Bullmq;
     config: EnvConfig;
 
     portfolioRepository: PortfolioRepository;

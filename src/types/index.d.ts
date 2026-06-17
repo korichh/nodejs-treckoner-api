@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { Redis } from "ioredis";
 import { AwilixContainer } from "awilix";
+import { Bullmq } from "@/plugins/bullmq.ts";
 import { EnvConfig } from "@/plugins/env.js";
 import { PrismaClient } from "@prisma/client";
 import { Cradle } from "./di-container.type.js";
@@ -14,14 +15,15 @@ declare module "fastify" {
         prisma: PrismaClient;
         redis: Redis;
         stripe: Stripe;
+        bullmq: Bullmq;
         di: AwilixContainer<Cradle>;
 
         authenticate: <T extends RouteGenericInterface>(
-            request: FastifyRequest<T>,
+            request: FastifyRequest<T>
         ) => Promise<void>;
 
         checkAccess: <T extends RouteGenericInterface>(
-            request: FastifyRequest<T>,
+            request: FastifyRequest<T>
         ) => Promise<void>;
 
         checkPermission: (options?: {
