@@ -38,7 +38,7 @@ Returns a paginated list of the current user's active (non-deleted) portfolios a
 type ListPortfoliosQuery = {
   cursor?: string;        // cursor ID for next page
   limit?: number;         // 1–100, default 20
-  type?: "spot" | "futures";
+  type?: "Spot" | "Futures";
   search?: string;        // case-insensitive name match, 1–100 chars
 }
 ```
@@ -141,7 +141,7 @@ type GetPortfolioResponse = {
 ```typescript
 type CreatePortfolioBody = {
   name: string;           // 1–100 chars
-  type: "spot" | "futures";
+  type: "Spot" | "Futures";
   description?: string;   // up to 500 chars
 }
 ```
@@ -295,8 +295,6 @@ User calls DELETE /api/portfolios/:id
                  (cascades to all trades and trade_tags for that portfolio)
 ```
 
-> **TODO:** Wire `purgeExpiredPortfolios()` into the worker via a BullMQ repeatable job or a cron-style scheduler. The method is implemented in the repository and ready to call.
-
 ---
 
 ## Shared Types
@@ -305,7 +303,7 @@ User calls DELETE /api/portfolios/:id
 type PortfolioItem = {
   id: string;
   name: string;
-  type: "spot" | "futures";
+  type: "Spot" | "Futures";
   description: string | null;
   createdAt: Date;
   updatedAt: Date;
