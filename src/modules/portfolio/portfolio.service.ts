@@ -4,6 +4,7 @@ import { NotFoundError, BadRequestError } from "@/lib/errors/errors.js";
 import { buildPortfoliosFilter } from "@/lib/domain/portfolio/portfolio.filter.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import {
+    ClearSelectedPortfolioResponse,
     CreatePortfolioBody,
     CreatePortfolioResponse,
     DeletePortfolioResponse,
@@ -59,6 +60,10 @@ export type PortfolioService = {
     getSelectedPortfolio: (args: {
         userId: string;
     }) => Promise<GetSelectedPortfolioResponse>;
+
+    clearSelectedPortfolio: (args: {
+        userId: string;
+    }) => Promise<ClearSelectedPortfolioResponse>;
 
     selectPortfolio: (args: {
         userId: string;
@@ -197,6 +202,19 @@ export const createPortfolioService = (
         return {
             message: localization.portfolio.getSelected,
             data: portfolio,
+        };
+    },
+
+    clearSelectedPortfolio: async ({ userId }) => {
+        const portfolio =
+            await portfolioRepository.findSelectedPortfolio(userId);
+
+        if (portfolio) {
+            await portfolioRepository.clearSelectedPortfolio(userId);
+        }
+
+        return {
+            message: localization.portfolio.getSelected,
         };
     },
 

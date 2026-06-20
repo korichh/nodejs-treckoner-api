@@ -53,6 +53,11 @@ export type PortfolioHandler = {
         reply: FastifyReply
     ) => Promise<void>;
 
+    clearSelectedPortfolio: (
+        request: FastifyRequest,
+        reply: FastifyReply
+    ) => Promise<void>;
+
     selectPortfolio: (
         request: FastifyRequest<{ Params: PortfolioParam }>,
         reply: FastifyReply
@@ -128,6 +133,14 @@ export const createPortfolioHandler = (
 
     getSelectedPortfolio: async (request, reply) => {
         const data = await portfolioService.getSelectedPortfolio({
+            userId: request.userInfo.id,
+        });
+
+        reply.send(data);
+    },
+
+    clearSelectedPortfolio: async (request, reply) => {
+        const data = await portfolioService.clearSelectedPortfolio({
             userId: request.userInfo.id,
         });
 

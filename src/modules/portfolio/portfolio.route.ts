@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { PortfolioHandler } from "./portfolio.handler.js";
 import { PaymentPlanEnum, PlatformRoleEnum } from "@prisma/client";
 import {
+    clearSelectedPortfolioResponseSchema,
     createPortfolioBodySchema,
     createPortfolioResponseSchema,
     deletePortfolioResponseSchema,
@@ -91,6 +92,26 @@ export const createPortfolioRoutes = (
             },
         },
         portfolioHandler.getSelectedPortfolio
+    );
+
+    fastify.delete(
+        PortfolioRoutes.Selected,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["portfolio"],
+                summary: "Clear selected portfolio",
+                response: { 200: clearSelectedPortfolioResponseSchema },
+            },
+        },
+        portfolioHandler.clearSelectedPortfolio
     );
 
     fastify.get(

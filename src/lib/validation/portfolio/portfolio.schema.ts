@@ -132,6 +132,14 @@ export type GetSelectedPortfolioResponse = z.infer<
     typeof getSelectedPortfolioResponseSchema
 >;
 
+export const clearSelectedPortfolioResponseSchema = z.object({
+    message: z.string(),
+});
+
+export type ClearSelectedPortfolioResponse = z.infer<
+    typeof clearSelectedPortfolioResponseSchema
+>;
+
 export const selectPortfolioResponseSchema = z.object({
     message: z.string(),
     data: portfolioItemSchema,

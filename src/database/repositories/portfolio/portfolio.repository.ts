@@ -67,6 +67,8 @@ export type PortfolioRepository = BaseRepository<"portfolio"> & {
 
     selectPortfolio: (userId: string, portfolioId: string) => Promise<void>;
 
+    clearSelectedPortfolio: (userId: string) => Promise<void>;
+
     softDeletePortfolio: (id: string, userId: string) => Promise<void>;
 
     restorePortfolio: (id: string, userId: string) => Promise<PortfolioSelect>;
@@ -91,7 +93,7 @@ export const createPortfolioRepository = (
             const rows = await prisma.portfolio.findMany({
                 where: { userId, ...where },
                 select: portfolioSelectFields,
-                orderBy: { createdAt: "desc" },
+                orderBy: { createdAt: "asc" },
                 ...getCursorParams({ cursor, limit }),
             });
 
@@ -177,6 +179,15 @@ export const createPortfolioRepository = (
                 where: { userId },
                 create: { userId, lastPortfolioId: portfolioId },
                 update: { lastPortfolioId: portfolioId },
+                select: { id: true },
+            });
+        },
+
+        clearSelectedPortfolio: async (userId) => {
+            await prisma.userPreferences.upsert({
+                where: { userId },
+                create: { userId },
+                update: { lastPortfolioId: null },
                 select: { id: true },
             });
         },
