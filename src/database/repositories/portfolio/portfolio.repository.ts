@@ -1,6 +1,8 @@
 import { dayjs } from "@/lib/date/date.js";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { NotFoundError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { localization } from "@/lib/localization/localization.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import { PORTFOLIO_SOFT_DELETE_GRACE_DAYS } from "@/lib/domain/portfolio/portfolio.const.js";
 import {
@@ -36,6 +38,11 @@ export type PortfolioRepository = BaseRepository<"portfolio"> & {
         id: string,
         userId: string
     ) => Promise<PortfolioSelect | null>;
+
+    findPortfolioByIdOrFail: (
+        id: string,
+        userId: string
+    ) => Promise<PortfolioSelect>;
 
     findDeletedPortfolioById: (
         id: string,
@@ -122,6 +129,19 @@ export const createPortfolioRepository = (
                 where: { id, userId, deletedAt: null },
                 select: portfolioSelectFields,
             });
+        },
+
+        findPortfolioByIdOrFail: async (id, userId) => {
+            const portfolio = await prisma.portfolio.findUnique({
+                where: { id, userId, deletedAt: null },
+                select: portfolioSelectFields,
+            });
+
+            if (!portfolio) {
+                throw NotFoundError(localization.portfolio.notFound);
+            }
+
+            return portfolio;
         },
 
         findDeletedPortfolioById: (id, userId) => {

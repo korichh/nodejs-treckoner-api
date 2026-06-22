@@ -27,6 +27,7 @@ const configureAwilix = async (fastify: FastifyInstance) => {
         jwt: asValue(fastify.jwt),
         stripe: asValue(fastify.stripe),
         bullmq: asValue(fastify.bullmq),
+        binance: asValue(fastify.binance),
     });
 
     // Register dependencies from the application: repositories, services, route handlers
@@ -56,5 +57,6 @@ export default fp(configureAwilix, {
         FastifyPlugin.Jwt,
         FastifyPlugin.Redis,
         FastifyPlugin.Stripe,
+        FastifyPlugin.Binance,
     ],
 });

@@ -6,6 +6,7 @@ import { EnvConfig } from "@/plugins/env.js";
 import { PrismaClient } from "@prisma/client";
 import { Cradle } from "./di-container.type.js";
 import { RouteGenericInterface } from "fastify";
+import type { MainClient, USDMClient } from "binance";
 import { UserInfo } from "@/lib/domain/auth/user-info.types.ts";
 import { PaymentPlanEnum, PlatformRoleEnum } from "@prisma/client";
 
@@ -16,6 +17,7 @@ declare module "fastify" {
         redis: Redis;
         stripe: Stripe;
         bullmq: Bullmq;
+        binance: { spot: MainClient; futures: USDMClient };
         di: AwilixContainer<Cradle>;
 
         authenticate: <T extends RouteGenericInterface>(

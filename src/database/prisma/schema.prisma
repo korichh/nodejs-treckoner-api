@@ -155,6 +155,33 @@ model Portfolio {
   @@map("portfolios")
 }
 
+enum AssetTypeEnum {
+  Spot    @map("spot")
+  Futures @map("futures")
+
+  @@map("asset_type_enum")
+}
+
+model Asset {
+  id                   String        @id @default(uuid()) @db.Uuid
+  symbol               String
+  baseAsset            String        @map("base_asset")
+  baseAssetName        String?       @map("base_asset_name")
+  quoteAsset           String        @map("quote_asset")
+  status               String
+  isSpotTradingAllowed Boolean       @map("is_spot_trading_allowed")
+  type                 AssetTypeEnum
+
+  trades Trade[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([symbol, type])
+  @@index([baseAsset])
+  @@map("assets")
+}
+
 enum TradeSideEnum {
   Buy   @map("buy")
   Sell  @map("sell")
@@ -167,8 +194,6 @@ enum TradeSideEnum {
 model Trade {
   id         String        @id @default(uuid()) @db.Uuid
   side       TradeSideEnum
-  coinId     String        @map("coin_id")
-  coinName   String        @map("coin_name")
   price      Decimal       @db.Decimal(24, 8)
   amount     Decimal       @db.Decimal(24, 8)
   feeRate    Decimal       @default(0) @map("fee_rate") @db.Decimal(8, 6)
@@ -180,6 +205,9 @@ model Trade {
   margin           Decimal? @db.Decimal(24, 8)
   liquidationPrice Decimal? @map("liquidation_price") @db.Decimal(24, 8)
 
+  assetId String @map("asset_id") @db.Uuid
+  asset   Asset  @relation(fields: [assetId], references: [id])
+
   portfolioId String    @map("portfolio_id") @db.Uuid
   portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
 
@@ -189,7 +217,7 @@ model Trade {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([portfolioId])
-  @@index([portfolioId, coinName])
+  @@index([portfolioId, assetId])
   @@index([portfolioId, executedAt])
   @@map("trades")
 }

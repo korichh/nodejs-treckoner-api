@@ -12,4 +12,5 @@ export enum FastifyPlugin {
     Permission = "permission",
     Stripe = "stripe",
     Bullmq = "bullmq",
+    Binance = "binance",
 }

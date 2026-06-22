@@ -4,6 +4,7 @@ import { JWT } from "@fastify/jwt";
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
 import { Bullmq } from "@/plugins/bullmq.js";
+import { MainClient, USDMClient } from "binance";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { PrismaClient } from "@prisma/client/extension";
 import { TokenService } from "@/lib/auth/token.service.js";
@@ -13,6 +14,10 @@ import { UserService } from "@/modules/user/user.service.js";
 import { UserHandler } from "@/modules/user/user.handler.js";
 import { AuthService } from "@/modules/auth/auth.service.js";
 import { AuthHandler } from "@/modules/auth/auth.handler.js";
+import { AssetService } from "@/modules/asset/asset.service.js";
+import { AssetHandler } from "@/modules/asset/asset.handler.js";
+import { TradeService } from "@/modules/trade/trade.service.js";
+import { TradeHandler } from "@/modules/trade/trade.handler.js";
 import { StripeService } from "@/modules/billing/stripe.service.js";
 import { BillingService } from "@/modules/billing/billing.service.js";
 import { BillingHandler } from "@/modules/billing/billing.handler.js";
@@ -21,6 +26,8 @@ import { PortfolioHandler } from "@/modules/portfolio/portfolio.handler.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import { ApplicationService } from "@/modules/application/application.service.js";
 import { ApplicationHandler } from "@/modules/application/application.handler.js";
+import { TradeRepository } from "@/database/repositories/trade/trade.repository.js";
+import { AssetRepository } from "@/database/repositories/asset/asset.repository.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import { SubscriptionRepository } from "@/database/repositories/subscription/subscription.repository.js";
@@ -33,6 +40,17 @@ export type Cradle = {
     stripe: Stripe;
     bullmq: Bullmq;
     config: EnvConfig;
+    binance: { spot: MainClient; futures: USDMClient };
+
+    tradeRepository: TradeRepository;
+
+    assetRepository: AssetRepository;
+
+    assetService: AssetService;
+    assetHandler: AssetHandler;
+
+    tradeService: TradeService;
+    tradeHandler: TradeHandler;
 
     portfolioRepository: PortfolioRepository;
 
