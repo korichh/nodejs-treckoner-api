@@ -29,9 +29,12 @@ import { ApplicationHandler } from "@/modules/application/application.handler.js
 import { TradeRepository } from "@/database/repositories/trade/trade.repository.js";
 import { AssetRepository } from "@/database/repositories/asset/asset.repository.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
+import { UserPreferencesService } from "@/modules/user-preferences/user-preferences.service.js";
+import { UserPreferencesHandler } from "@/modules/user-preferences/user-preferences.handler.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import { SubscriptionRepository } from "@/database/repositories/subscription/subscription.repository.js";
 import { OAuthAccountRepository } from "@/database/repositories/oauth-account/oauth-account.repository.js";
+import { UserPreferencesRepository } from "@/database/repositories/user-preferences/user-preferences.repository.js";
 
 export type Cradle = {
     log: FastifyBaseLogger;
@@ -40,6 +43,12 @@ export type Cradle = {
     stripe: Stripe;
     bullmq: Bullmq;
     config: EnvConfig;
+
+    userPreferencesService: UserPreferencesService;
+    userPreferencesHandler: UserPreferencesHandler;
+
+    userPreferencesRepository: UserPreferencesRepository;
+
     binance: { spot: MainClient; futures: USDMClient };
 
     tradeRepository: TradeRepository;

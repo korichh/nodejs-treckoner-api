@@ -97,10 +97,10 @@ export const createTradeService = (
     listTrades: async ({ userId, portfolioId, query }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
-        const { cursor, limit, sort, side, period, assetId } = query;
+        const { cursor, limit, sort, side, period, assetIds } = query;
 
         const orderBy = buildTradesOrderBy(sort);
-        const where = buildTradesFilter({ side, period, assetId });
+        const where = buildTradesFilter({ side, period, assetIds });
 
         const [{ items, nextCursor }, total] = await Promise.all([
             tradeRepository.findTradesByPortfolio(portfolioId, {

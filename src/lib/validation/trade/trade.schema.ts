@@ -1,6 +1,10 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
-import { periodSchema, sortSchema } from "../shared.schema.js";
+import {
+    periodSchema,
+    queryArraySchema,
+    sortSchema,
+} from "../shared.schema.js";
 import {
     AssetTypeEnum,
     PortfolioTypeEnum,
@@ -33,7 +37,7 @@ export const listTradesQuerySchema = z.object({
     sort: sortSchema,
     side: z.enum(TradeSideEnum).optional(),
     period: periodSchema.optional(),
-    assetId: z.uuid().optional(),
+    assetIds: queryArraySchema(z.uuid()).optional(),
 });
 
 export type ListTradesQuery = z.infer<typeof listTradesQuerySchema>;

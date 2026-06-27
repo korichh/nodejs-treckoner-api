@@ -14,12 +14,6 @@ export type AssetRepository = BaseRepository<"asset"> & {
         type: AssetTypeEnum;
     }) => Promise<AssetSelect>;
 
-    searchByQuery: (
-        q: string,
-        type: AssetTypeEnum,
-        limit: number
-    ) => Promise<AssetSelect[]>;
-
     findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
 };
 
@@ -53,26 +47,6 @@ export const createAssetRepository = (
                 },
                 update: {},
                 select: assetSelectFields,
-            }),
-
-        searchByQuery: (q, type, limit) =>
-            prisma.asset.findMany({
-                where: {
-                    type,
-                    OR: [
-                        { symbol: { startsWith: q, mode: "insensitive" } },
-                        { baseAsset: { startsWith: q, mode: "insensitive" } },
-                        {
-                            baseAssetName: {
-                                startsWith: q,
-                                mode: "insensitive",
-                            },
-                        },
-                    ],
-                },
-                select: assetSelectFields,
-                orderBy: { symbol: "asc" },
-                take: limit,
             }),
 
         findDistinctByPortfolio: async (portfolioId) => {

@@ -35,6 +35,9 @@ export const localization = {
     user: {
         getMe: "User retrieved",
     },
+    userPreferences: {
+        get: "Preferences retrieved",
+    },
     permission: {
         userNotVerified: "Account is not verified",
         dontHaveRole: "You don't have the required role",
