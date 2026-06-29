@@ -37,17 +37,17 @@ export const queryArraySchema = <T extends z.ZodType<string, string>>(
 };
 
 export enum SortEnum {
-    Newest = "newest",
-    Oldest = "oldest",
+    Newest = "Newest",
+    Oldest = "Oldest",
 }
 
 export const sortSchema = z.enum(SortEnum).default(SortEnum.Newest);
 
 export enum PeriodEnum {
-    All = "all",
-    Month = "month",
-    Week = "week",
-    Today = "today",
+    All = "All",
+    Month = "Month",
+    Week = "Week",
+    Today = "Today",
 }
 
 export const periodSchema = z.enum(PeriodEnum);
