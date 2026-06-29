@@ -10,6 +10,8 @@ export const mapTradeToItem = (trade: TradeSelect): TradeItem => ({
         baseAsset: trade.asset.baseAsset,
         baseAssetName: trade.asset.baseAssetName,
         quoteAsset: trade.asset.quoteAsset,
+        status: trade.asset.status,
+        isSpotTradingAllowed: trade.asset.isSpotTradingAllowed,
     },
     price: trade.price.toString(),
     amount: trade.amount.toString(),

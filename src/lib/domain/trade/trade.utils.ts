@@ -30,6 +30,8 @@ const toAssetShape = (asset: AssetSelect) => ({
     baseAsset: asset.baseAsset,
     baseAssetName: asset.baseAssetName,
     quoteAsset: asset.quoteAsset,
+    status: asset.status,
+    isSpotTradingAllowed: asset.isSpotTradingAllowed,
 });
 
 export const computeTradeSummary = (

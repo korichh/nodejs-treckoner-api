@@ -103,6 +103,8 @@ export const tradeAssetSchema = z.object({
     baseAsset: z.string(),
     baseAssetName: z.string().nullable(),
     quoteAsset: z.string(),
+    status: z.string(),
+    isSpotTradingAllowed: z.boolean(),
 });
 
 export const tradeItemSchema = z.object({
