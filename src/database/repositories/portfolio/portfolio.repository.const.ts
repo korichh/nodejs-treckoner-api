@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 export const portfolioSelectFields = {
     id: true,
     name: true,
-    type: true,
     description: true,
     createdAt: true,
     updatedAt: true,
@@ -16,7 +15,6 @@ export type PortfolioSelect = Prisma.PortfolioGetPayload<{
 export const deletedPortfolioSelectFields = {
     id: true,
     name: true,
-    type: true,
     description: true,
     deletedAt: true,
     createdAt: true,

@@ -1,13 +1,9 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
-import { PortfolioTypeEnum } from "@prisma/client";
-
-const portfolioTypeSchema = z.enum(PortfolioTypeEnum);
 
 export const listPortfoliosQuerySchema = z.object({
     cursor: z.string().optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
-    type: portfolioTypeSchema.optional(),
     search: z.string().trim().min(1).max(100).optional(),
 });
 
@@ -21,7 +17,6 @@ export type PortfolioParam = z.infer<typeof portfolioParamSchema>;
 
 export const createPortfolioBodySchema = z.object({
     name: z.string().trim().min(1).max(100),
-    type: portfolioTypeSchema,
     description: z.string().trim().max(500).optional(),
 });
 
@@ -41,7 +36,6 @@ export type UpdatePortfolioBody = z.infer<typeof updatePortfolioBodySchema>;
 export const portfolioItemSchema = z.object({
     id: z.uuid(),
     name: z.string(),
-    type: portfolioTypeSchema,
     description: z.string().nullable(),
     createdAt: z.date(),
     updatedAt: z.date(),

@@ -8,7 +8,6 @@ export const buildPortfoliosSearchFilter = (
 });
 
 export const buildPortfoliosFilter = ({
-    type,
     search,
 }: Omit<
     ListPortfoliosQuery,
@@ -18,10 +17,6 @@ export const buildPortfoliosFilter = ({
 
     if (search) {
         filters.push(buildPortfoliosSearchFilter(search));
-    }
-
-    if (type) {
-        filters.push({ type });
     }
 
     return { AND: filters };

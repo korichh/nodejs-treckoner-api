@@ -1,10 +1,7 @@
-import { PortfolioTypeEnum, Prisma, TradeSideEnum } from "@prisma/client";
+import { Prisma, TradeSideEnum } from "@prisma/client";
+import { AssetSummary } from "@/lib/validation/trade/trade.schema.js";
 import { AssetSelect } from "@/database/repositories/asset/asset.repository.const.js";
 import { TradeSelect } from "@/database/repositories/trade/trade.repository.const.js";
-import {
-    FuturesAssetSummary,
-    SpotAssetSummary,
-} from "@/lib/validation/trade/trade.schema.js";
 
 export const groupTradesByAsset = (
     trades: TradeSelect[]
@@ -33,13 +30,12 @@ const toAssetShape = (asset: AssetSelect) => ({
     baseAsset: asset.baseAsset,
     baseAssetName: asset.baseAssetName,
     quoteAsset: asset.quoteAsset,
-    type: asset.type,
 });
 
-export const computeSpotSummary = (
+export const computeTradeSummary = (
     asset: AssetSelect,
     trades: TradeSelect[]
-): SpotAssetSummary => {
+): AssetSummary => {
     let totalBought = new Prisma.Decimal(0);
     let totalBoughtValue = new Prisma.Decimal(0);
     let totalSold = new Prisma.Decimal(0);
@@ -65,7 +61,6 @@ export const computeSpotSummary = (
     const realizedPnl = totalSoldValue.minus(avgEntry.times(totalSold));
 
     return {
-        portfolioType: PortfolioTypeEnum.Spot,
         asset: toAssetShape(asset),
         holdings: holdings.toString(),
         avgEntry: avgEntry.toString(),
@@ -74,54 +69,6 @@ export const computeSpotSummary = (
         realizedPnl: realizedPnl.toString(),
         unrealizedPnl: null,
         marketValue: null,
-        tradeCount: trades.length,
-    };
-};
-
-export const computeFuturesSummary = (
-    asset: AssetSelect,
-    trades: TradeSelect[]
-): FuturesAssetSummary => {
-    let totalSize = new Prisma.Decimal(0);
-    let totalValue = new Prisma.Decimal(0);
-    let totalMargin = new Prisma.Decimal(0);
-    let lastLeverage = new Prisma.Decimal(0);
-    let lastLiqPrice: string | null = null;
-    let lastSide = trades[0]?.side ?? TradeSideEnum.Long;
-
-    for (const t of trades) {
-        totalSize = totalSize.plus(t.amount);
-        totalValue = totalValue.plus(t.price.times(t.amount));
-
-        if (t.margin) {
-            totalMargin = totalMargin.plus(t.margin);
-        }
-
-        if (t.leverage) {
-            lastLeverage = t.leverage;
-        }
-
-        if (t.liquidationPrice) {
-            lastLiqPrice = t.liquidationPrice.toString();
-        }
-
-        lastSide = t.side;
-    }
-
-    const entryPrice = totalSize.gt(0)
-        ? totalValue.div(totalSize)
-        : new Prisma.Decimal(0);
-
-    return {
-        portfolioType: PortfolioTypeEnum.Futures,
-        asset: toAssetShape(asset),
-        side: lastSide,
-        leverage: lastLeverage.toString(),
-        size: totalSize.toString(),
-        entryPrice: entryPrice.toString(),
-        liquidationPrice: lastLiqPrice,
-        margin: totalMargin.toString(),
-        unrealizedPnl: null,
         tradeCount: trades.length,
     };
 };

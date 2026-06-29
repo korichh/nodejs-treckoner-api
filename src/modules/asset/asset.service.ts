@@ -17,8 +17,8 @@ export const createAssetService = (
     binance: { spot: MainClient; futures: USDMClient },
     redis: Redis
 ): AssetService => ({
-    searchAssets: async ({ q, type }) => {
-        const allSymbols = await getBinanceSymbols(binance, redis, type);
+    searchAssets: async ({ q }) => {
+        const allSymbols = await getBinanceSymbols(binance, redis);
         const qUpper = q.toUpperCase();
 
         const filtered = allSymbols

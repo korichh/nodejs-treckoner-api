@@ -1,10 +1,8 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
-import { AssetTypeEnum } from "@prisma/client";
 
 export const searchAssetsQuerySchema = z.object({
     q: z.string().trim().min(1).max(20),
-    type: z.enum(AssetTypeEnum),
 });
 
 export type SearchAssetsQuery = z.infer<typeof searchAssetsQuerySchema>;
@@ -16,7 +14,6 @@ export const assetSearchResultSchema = z.object({
     quoteAsset: z.string(),
     status: z.string(),
     isSpotTradingAllowed: z.boolean(),
-    type: z.enum(AssetTypeEnum),
 });
 
 export type AssetSearchResult = z.infer<typeof assetSearchResultSchema>;

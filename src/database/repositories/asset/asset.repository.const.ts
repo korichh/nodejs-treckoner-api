@@ -8,7 +8,6 @@ export const assetSelectFields = {
     quoteAsset: true,
     status: true,
     isSpotTradingAllowed: true,
-    type: true,
 } satisfies Prisma.AssetSelect;
 
 export type AssetSelect = Prisma.AssetGetPayload<{

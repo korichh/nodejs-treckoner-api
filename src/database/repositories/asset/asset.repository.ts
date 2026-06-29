@@ -1,5 +1,5 @@
+import { PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
-import { AssetTypeEnum, PrismaClient } from "@prisma/client";
 import { AssetSelect, assetSelectFields } from "./asset.repository.const.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 
@@ -11,7 +11,6 @@ export type AssetRepository = BaseRepository<"asset"> & {
         quoteAsset: string;
         status: string;
         isSpotTradingAllowed: boolean;
-        type: AssetTypeEnum;
     }) => Promise<AssetSelect>;
 
     findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
@@ -32,10 +31,9 @@ export const createAssetRepository = (
             quoteAsset,
             status,
             isSpotTradingAllowed,
-            type,
         }) =>
             prisma.asset.upsert({
-                where: { symbol_type: { symbol, type } },
+                where: { symbol },
                 create: {
                     symbol,
                     baseAsset,
@@ -43,7 +41,6 @@ export const createAssetRepository = (
                     quoteAsset,
                     status,
                     isSpotTradingAllowed,
-                    type,
                 },
                 update: {},
                 select: assetSelectFields,

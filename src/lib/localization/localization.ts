@@ -65,8 +65,6 @@ export const localization = {
         delete: "Trade deleted",
         filters: "Trade filters retrieved",
         notFound: "Trade not found",
-        sideMismatch: "Trade side does not match portfolio type",
-        assetTypeMismatch: "Asset type does not match portfolio type",
     },
     asset: {
         list: "Assets retrieved",

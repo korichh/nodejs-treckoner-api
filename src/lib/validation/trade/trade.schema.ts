@@ -1,15 +1,11 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
+import { TradeSideEnum } from "@prisma/client";
 import {
     periodSchema,
     queryArraySchema,
     sortSchema,
 } from "../shared.schema.js";
-import {
-    AssetTypeEnum,
-    PortfolioTypeEnum,
-    TradeSideEnum,
-} from "@prisma/client";
 
 export const portfolioIdParamSchema = z.object({
     portfolioId: z.uuid(),
@@ -49,7 +45,6 @@ export const assetUpsertSchema = z.object({
     quoteAsset: z.string().trim().min(1).max(20),
     status: z.string().trim().min(1).max(50),
     isSpotTradingAllowed: z.boolean(),
-    type: z.enum(AssetTypeEnum),
 });
 
 export type AssetUpsert = z.infer<typeof assetUpsertSchema>;
@@ -67,21 +62,6 @@ export const createTradeBodySchema = z.object({
     executedAt: z.coerce.date(),
     note: z.string().trim().max(1000).nullable().optional(),
     tagIds: z.array(z.uuid()).optional().default([]),
-    leverage: z
-        .string()
-        .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-        .nullable()
-        .optional(),
-    margin: z
-        .string()
-        .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-        .nullable()
-        .optional(),
-    liquidationPrice: z
-        .string()
-        .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-        .nullable()
-        .optional(),
 });
 
 export type CreateTradeBody = z.infer<typeof createTradeBodySchema>;
@@ -104,21 +84,6 @@ export const updateTradeBodySchema = z
         executedAt: z.coerce.date().optional(),
         note: z.string().trim().max(1000).nullable().optional(),
         tagIds: z.array(z.uuid()).optional(),
-        leverage: z
-            .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-            .nullable()
-            .optional(),
-        margin: z
-            .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-            .nullable()
-            .optional(),
-        liquidationPrice: z
-            .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
-            .nullable()
-            .optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
         message: "At least one field must be provided",
@@ -138,7 +103,6 @@ export const tradeAssetSchema = z.object({
     baseAsset: z.string(),
     baseAssetName: z.string().nullable(),
     quoteAsset: z.string(),
-    type: z.enum(AssetTypeEnum),
 });
 
 export const tradeItemSchema = z.object({
@@ -150,9 +114,6 @@ export const tradeItemSchema = z.object({
     total: z.string(),
     feeRate: z.string(),
     fee: z.string(),
-    leverage: z.string().nullable(),
-    margin: z.string().nullable(),
-    liquidationPrice: z.string().nullable(),
     executedAt: z.date(),
     note: z.string().nullable(),
     tags: z.array(tradeTagSchema),
@@ -204,22 +165,13 @@ export const tradeFiltersResponseSchema = z.object({
     message: z.string(),
     data: z.object({
         sides: z.array(z.enum(TradeSideEnum)),
-        assets: z.array(
-            z.object({
-                id: z.uuid(),
-                symbol: z.string(),
-                baseAsset: z.string(),
-                baseAssetName: z.string().nullable(),
-                quoteAsset: z.string(),
-            })
-        ),
+        assets: z.array(tradeAssetSchema),
     }),
 });
 
 export type TradeFiltersResponse = z.infer<typeof tradeFiltersResponseSchema>;
 
-const spotAssetSummarySchema = z.object({
-    portfolioType: z.literal(PortfolioTypeEnum.Spot),
+const assetSummarySchema = z.object({
     asset: tradeAssetSchema,
     holdings: z.string(),
     avgEntry: z.string(),
@@ -231,54 +183,25 @@ const spotAssetSummarySchema = z.object({
     tradeCount: z.number().int(),
 });
 
-export type SpotAssetSummary = z.infer<typeof spotAssetSummarySchema>;
-
-const futuresAssetSummarySchema = z.object({
-    portfolioType: z.literal(PortfolioTypeEnum.Futures),
-    asset: tradeAssetSchema,
-    side: z.enum(TradeSideEnum),
-    leverage: z.string(),
-    size: z.string(),
-    entryPrice: z.string(),
-    liquidationPrice: z.string().nullable(),
-    margin: z.string(),
-    unrealizedPnl: z.string().nullable(),
-    tradeCount: z.number().int(),
-});
-
-export type FuturesAssetSummary = z.infer<typeof futuresAssetSummarySchema>;
+export type AssetSummary = z.infer<typeof assetSummarySchema>;
 
 export const listAssetsResponseSchema = z.object({
     message: z.string(),
-    data: z.array(
-        z.discriminatedUnion("portfolioType", [
-            spotAssetSummarySchema,
-            futuresAssetSummarySchema,
-        ])
-    ),
+    data: z.array(assetSummarySchema),
 });
 
 export type ListAssetsResponse = z.infer<typeof listAssetsResponseSchema>;
 
-const spotAssetDetailSchema = spotAssetSummarySchema.extend({
+const assetDetailSchema = assetSummarySchema.extend({
     price24hChangePercent: z.string().nullable(),
     recentTrades: z.array(tradeItemSchema),
 });
 
-export type SpotAssetDetail = z.infer<typeof spotAssetDetailSchema>;
-
-const futuresAssetDetailSchema = futuresAssetSummarySchema.extend({
-    recentTrades: z.array(tradeItemSchema),
-});
-
-export type FuturesAssetDetail = z.infer<typeof futuresAssetDetailSchema>;
+export type AssetDetail = z.infer<typeof assetDetailSchema>;
 
 export const getAssetResponseSchema = z.object({
     message: z.string(),
-    data: z.discriminatedUnion("portfolioType", [
-        spotAssetDetailSchema,
-        futuresAssetDetailSchema,
-    ]),
+    data: assetDetailSchema,
 });
 
 export type GetAssetResponse = z.infer<typeof getAssetResponseSchema>;

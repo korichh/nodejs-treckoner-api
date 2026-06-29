@@ -1,10 +1,6 @@
 import { Redis } from "ioredis";
-import { AssetTypeEnum } from "@prisma/client";
-import { MainClient, USDMClient } from "binance";
-import {
-    mapBinanceFuturesSymbol,
-    mapBinanceSpotSymbol,
-} from "./asset.mapper.js";
+import { Binance } from "@/plugins/binance.js";
+import { mapBinanceSpotSymbol } from "./asset.mapper.js";
 import {
     BINANCE_CACHE_PREFIX,
     BINANCE_CACHE_TTL_SECONDS,
@@ -15,26 +11,18 @@ import {
 } from "@/lib/validation/asset/asset.schema.js";
 
 export const fetchBinanceSymbols = async (
-    binance: { spot: MainClient; futures: USDMClient },
-    type: AssetTypeEnum
+    binance: Binance
 ): Promise<AssetSearchResult[]> => {
-    if (type === AssetTypeEnum.Spot) {
-        const info = await binance.spot.getExchangeInfo();
+    const info = await binance.spot.getExchangeInfo();
 
-        return info.symbols.map(mapBinanceSpotSymbol);
-    }
-
-    const info = await binance.futures.getExchangeInfo();
-
-    return info.symbols.map(mapBinanceFuturesSymbol);
+    return info.symbols.map(mapBinanceSpotSymbol);
 };
 
 export const getBinanceSymbols = async (
-    binance: { spot: MainClient; futures: USDMClient },
-    redis: Redis,
-    type: AssetTypeEnum
+    binance: Binance,
+    redis: Redis
 ): Promise<AssetSearchResult[]> => {
-    const cacheKey = `${BINANCE_CACHE_PREFIX}:${type}`;
+    const cacheKey = `${BINANCE_CACHE_PREFIX}`;
     const cached = await redis.get(cacheKey);
 
     if (cached) {
@@ -45,7 +33,7 @@ export const getBinanceSymbols = async (
         return parsed;
     }
 
-    const symbols = await fetchBinanceSymbols(binance, type);
+    const symbols = await fetchBinanceSymbols(binance);
 
     await redis.setex(
         cacheKey,

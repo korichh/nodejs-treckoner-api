@@ -1,41 +1,30 @@
+import { TradeSideEnum } from "@prisma/client";
+import { NotFoundError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { localization } from "@/lib/localization/localization.js";
 import { mapTradeToItem } from "@/lib/domain/trade/trade.mapper.js";
-import { NotFoundError, BadRequestError } from "@/lib/errors/errors.js";
+import { RECENT_TRADES_LIMIT } from "@/lib/domain/trade/trade.const.js";
 import { TradeRepository } from "@/database/repositories/trade/trade.repository.js";
-import {
-    AssetTypeEnum,
-    PortfolioTypeEnum,
-    TradeSideEnum,
-} from "@prisma/client";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import {
     buildTradesFilter,
     buildTradesOrderBy,
 } from "@/lib/domain/trade/trade.filter.js";
 import {
-    FUTURES_SIDES,
-    RECENT_TRADES_LIMIT,
-    SPOT_SIDES,
-} from "@/lib/domain/trade/trade.const.js";
-import {
-    computeFuturesSummary,
-    computeSpotSummary,
+    computeTradeSummary,
     groupTradesByAsset,
 } from "@/lib/domain/trade/trade.utils.js";
 import {
     CreateTradeBody,
     CreateTradeResponse,
     DeleteTradeResponse,
-    FuturesAssetDetail,
-    FuturesAssetSummary,
     GetAssetResponse,
     GetTradeResponse,
     ListAssetsResponse,
     ListTradesQuery,
     ListTradesResponse,
-    SpotAssetDetail,
-    SpotAssetSummary,
+    AssetDetail,
+    AssetSummary,
     TradeFiltersResponse,
     UpdateTradeBody,
     UpdateTradeResponse,
@@ -120,48 +109,22 @@ export const createTradeService = (
     },
 
     getTradeFilters: async ({ userId, portfolioId }) => {
-        const portfolio = await portfolioRepository.findPortfolioByIdOrFail(
-            portfolioId,
-            userId
-        );
-
-        const sides =
-            portfolio.type === PortfolioTypeEnum.Spot
-                ? [TradeSideEnum.Buy, TradeSideEnum.Sell]
-                : [TradeSideEnum.Long, TradeSideEnum.Short];
+        await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
         const assets =
             await tradeRepository.findDistinctAssetsByPortfolio(portfolioId);
 
         return {
             message: localization.trade.filters,
-            data: { sides, assets },
+            data: {
+                sides: Object.values(TradeSideEnum),
+                assets,
+            },
         };
     },
 
     createTrade: async ({ userId, portfolioId, input }) => {
-        const portfolio = await portfolioRepository.findPortfolioByIdOrFail(
-            portfolioId,
-            userId
-        );
-
-        const validSides =
-            portfolio.type === PortfolioTypeEnum.Spot
-                ? SPOT_SIDES
-                : FUTURES_SIDES;
-
-        if (!validSides.has(input.side)) {
-            throw BadRequestError(localization.trade.sideMismatch);
-        }
-
-        const expectedAssetType =
-            portfolio.type === PortfolioTypeEnum.Spot
-                ? AssetTypeEnum.Spot
-                : AssetTypeEnum.Futures;
-
-        if (input.asset.type !== expectedAssetType) {
-            throw BadRequestError(localization.trade.assetTypeMismatch);
-        }
+        await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
         const { asset, tagIds, ...tradeData } = input;
 
@@ -177,21 +140,10 @@ export const createTradeService = (
     },
 
     updateTrade: async ({ userId, portfolioId, tradeId, input }) => {
-        const [portfolio] = await Promise.all([
+        await Promise.all([
             portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId),
             tradeRepository.findTradeByIdOrFail(tradeId, portfolioId),
         ]);
-
-        if (input.side) {
-            const validSides =
-                portfolio.type === PortfolioTypeEnum.Spot
-                    ? SPOT_SIDES
-                    : FUTURES_SIDES;
-
-            if (!validSides.has(input.side)) {
-                throw BadRequestError(localization.trade.sideMismatch);
-            }
-        }
 
         const trade = await tradeRepository.updateTrade(
             tradeId,
@@ -217,36 +169,22 @@ export const createTradeService = (
     },
 
     listAssets: async ({ userId, portfolioId }) => {
-        const portfolio = await portfolioRepository.findPortfolioByIdOrFail(
-            portfolioId,
-            userId
-        );
+        await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
         const allTrades =
             await tradeRepository.findAllTradesByPortfolio(portfolioId);
 
         const grouped = groupTradesByAsset(allTrades);
 
-        if (portfolio.type === PortfolioTypeEnum.Spot) {
-            const data: SpotAssetSummary[] = [...grouped.values()].map(
-                ({ asset, trades }) => computeSpotSummary(asset, trades)
-            );
-
-            return { message: localization.asset.list, data };
-        }
-
-        const data: FuturesAssetSummary[] = [...grouped.values()].map(
-            ({ asset, trades }) => computeFuturesSummary(asset, trades)
+        const data: AssetSummary[] = [...grouped.values()].map(
+            ({ asset, trades }) => computeTradeSummary(asset, trades)
         );
 
         return { message: localization.asset.list, data };
     },
 
     getAsset: async ({ userId, portfolioId, assetId }) => {
-        const portfolio = await portfolioRepository.findPortfolioByIdOrFail(
-            portfolioId,
-            userId
-        );
+        await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
         const trades = await tradeRepository.findAllTradesByAsset(
             portfolioId,
@@ -264,20 +202,13 @@ export const createTradeService = (
             .reverse()
             .map(mapTradeToItem);
 
-        if (portfolio.type === PortfolioTypeEnum.Spot) {
-            const summary = computeSpotSummary(asset, trades);
+        const summary = computeTradeSummary(asset, trades);
 
-            const data: SpotAssetDetail = {
-                ...summary,
-                price24hChangePercent: null,
-                recentTrades,
-            };
-
-            return { message: localization.asset.get, data };
-        }
-
-        const summary = computeFuturesSummary(asset, trades);
-        const data: FuturesAssetDetail = { ...summary, recentTrades };
+        const data: AssetDetail = {
+            ...summary,
+            price24hChangePercent: null,
+            recentTrades,
+        };
 
         return { message: localization.asset.get, data };
     },

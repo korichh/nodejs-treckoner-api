@@ -16,28 +16,12 @@ import {
 
 type TradeCreateData = Pick<
     Prisma.TradeUncheckedCreateInput,
-    | "side"
-    | "price"
-    | "amount"
-    | "feeRate"
-    | "executedAt"
-    | "note"
-    | "leverage"
-    | "margin"
-    | "liquidationPrice"
+    "side" | "price" | "amount" | "feeRate" | "executedAt" | "note"
 > & { tagIds: string[] };
 
 type TradeUpdateData = Pick<
     Prisma.TradeUncheckedUpdateInput,
-    | "side"
-    | "price"
-    | "amount"
-    | "feeRate"
-    | "executedAt"
-    | "note"
-    | "leverage"
-    | "margin"
-    | "liquidationPrice"
+    "side" | "price" | "amount" | "feeRate" | "executedAt" | "note"
 > & { tagIds?: string[] };
 
 export type TradeRepository = BaseRepository<"trade"> & {
@@ -145,10 +129,7 @@ export const createTradeRepository = (
             return prisma.$transaction(async (tx) => {
                 const asset = await tx.asset.upsert({
                     where: {
-                        symbol_type: {
-                            symbol: assetData.symbol,
-                            type: assetData.type,
-                        },
+                        symbol: assetData.symbol,
                     },
                     create: {
                         symbol: assetData.symbol,
@@ -157,7 +138,6 @@ export const createTradeRepository = (
                         quoteAsset: assetData.quoteAsset,
                         status: assetData.status,
                         isSpotTradingAllowed: assetData.isSpotTradingAllowed,
-                        type: assetData.type,
                     },
                     update: {},
                     select: { id: true },

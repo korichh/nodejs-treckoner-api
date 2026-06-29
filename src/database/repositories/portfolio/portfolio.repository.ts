@@ -59,7 +59,7 @@ export type PortfolioRepository = BaseRepository<"portfolio"> & {
         userId: string,
         input: Pick<
             Prisma.PortfolioUncheckedCreateInput,
-            "name" | "type" | "description"
+            "name" | "description"
         >
     ) => Promise<PortfolioSelect>;
 

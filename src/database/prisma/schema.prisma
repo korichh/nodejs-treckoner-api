@@ -128,19 +128,11 @@ model UserPreferences {
   @@map("user_preferences")
 }
 
-enum PortfolioTypeEnum {
-  Spot    @map("spot")
-  Futures @map("futures")
-
-  @@map("portfolio_type_enum")
-}
-
 model Portfolio {
-  id          String            @id @default(uuid()) @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
   name        String
-  type        PortfolioTypeEnum
   description String?
-  deletedAt   DateTime?         @map("deleted_at")
+  deletedAt   DateTime? @map("deleted_at")
 
   userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -155,38 +147,28 @@ model Portfolio {
   @@map("portfolios")
 }
 
-enum AssetTypeEnum {
-  Spot    @map("spot")
-  Futures @map("futures")
-
-  @@map("asset_type_enum")
-}
-
 model Asset {
-  id                   String        @id @default(uuid()) @db.Uuid
+  id                   String  @id @default(uuid()) @db.Uuid
   symbol               String
-  baseAsset            String        @map("base_asset")
-  baseAssetName        String?       @map("base_asset_name")
-  quoteAsset           String        @map("quote_asset")
+  baseAsset            String  @map("base_asset")
+  baseAssetName        String? @map("base_asset_name")
+  quoteAsset           String  @map("quote_asset")
   status               String
-  isSpotTradingAllowed Boolean       @map("is_spot_trading_allowed")
-  type                 AssetTypeEnum
+  isSpotTradingAllowed Boolean @map("is_spot_trading_allowed")
 
   trades Trade[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([symbol, type])
+  @@unique([symbol])
   @@index([baseAsset])
   @@map("assets")
 }
 
 enum TradeSideEnum {
-  Buy   @map("buy")
-  Sell  @map("sell")
-  Long  @map("long")
-  Short @map("short")
+  Buy  @map("buy")
+  Sell @map("sell")
 
   @@map("trade_side_enum")
 }
@@ -199,11 +181,6 @@ model Trade {
   feeRate    Decimal       @default(0) @map("fee_rate") @db.Decimal(8, 6)
   executedAt DateTime      @map("executed_at")
   note       String?
-
-  // Futures specific fields
-  leverage         Decimal? @db.Decimal(8, 2)
-  margin           Decimal? @db.Decimal(24, 8)
-  liquidationPrice Decimal? @map("liquidation_price") @db.Decimal(24, 8)
 
   assetId String @map("asset_id") @db.Uuid
   asset   Asset  @relation(fields: [assetId], references: [id])

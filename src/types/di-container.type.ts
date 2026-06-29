@@ -4,7 +4,7 @@ import { JWT } from "@fastify/jwt";
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
 import { Bullmq } from "@/plugins/bullmq.js";
-import { MainClient, USDMClient } from "binance";
+import { Binance } from "@/plugins/binance.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { PrismaClient } from "@prisma/client/extension";
 import { TokenService } from "@/lib/auth/token.service.js";
@@ -42,14 +42,13 @@ export type Cradle = {
     redis: Redis;
     stripe: Stripe;
     bullmq: Bullmq;
+    binance: Binance;
     config: EnvConfig;
 
     userPreferencesService: UserPreferencesService;
     userPreferencesHandler: UserPreferencesHandler;
 
     userPreferencesRepository: UserPreferencesRepository;
-
-    binance: { spot: MainClient; futures: USDMClient };
 
     tradeRepository: TradeRepository;
 
