@@ -1,4 +1,5 @@
 import { TradeItem } from "@/lib/validation/trade/trade.schema.js";
+import { FEE_RATE_DIVISOR } from "@/lib/domain/trade/trade.const.js";
 import { TradeSelect } from "@/database/repositories/trade/trade.repository.const.js";
 
 export const mapTradeToItem = (trade: TradeSelect): TradeItem => ({
@@ -17,7 +18,11 @@ export const mapTradeToItem = (trade: TradeSelect): TradeItem => ({
     amount: trade.amount.toString(),
     total: trade.price.times(trade.amount).toString(),
     feeRate: trade.feeRate.toString(),
-    fee: trade.price.times(trade.amount).times(trade.feeRate).toString(),
+    fee: trade.price
+        .times(trade.amount)
+        .times(trade.feeRate)
+        .div(FEE_RATE_DIVISOR)
+        .toString(),
     executedAt: trade.executedAt,
     note: trade.note,
     tags: trade.tags.map((tt) => tt.tag),

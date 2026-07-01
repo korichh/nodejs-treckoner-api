@@ -1,4 +1,5 @@
 import { TradeSideEnum } from "@prisma/client";
+import { Binance } from "@/plugins/binance.js";
 import { NotFoundError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { localization } from "@/lib/localization/localization.js";
@@ -12,9 +13,13 @@ import {
 } from "@/lib/domain/trade/trade.filter.js";
 import {
     computeTradeSummary,
+    fetch24hChangePercent,
+    fetchCurrentPrice,
     groupTradesByAsset,
 } from "@/lib/domain/trade/trade.utils.js";
 import {
+    AssetDetail,
+    AssetSummary,
     CreateTradeBody,
     CreateTradeResponse,
     DeleteTradeResponse,
@@ -23,8 +28,6 @@ import {
     ListAssetsResponse,
     ListTradesQuery,
     ListTradesResponse,
-    AssetDetail,
-    AssetSummary,
     TradeFiltersResponse,
     UpdateTradeBody,
     UpdateTradeResponse,
@@ -81,7 +84,8 @@ export type TradeService = {
 
 export const createTradeService = (
     tradeRepository: TradeRepository,
-    portfolioRepository: PortfolioRepository
+    portfolioRepository: PortfolioRepository,
+    binance: Binance
 ): TradeService => ({
     listTrades: async ({ userId, portfolioId, query }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
@@ -176,8 +180,15 @@ export const createTradeService = (
 
         const grouped = groupTradesByAsset(allTrades);
 
-        const data: AssetSummary[] = [...grouped.values()].map(
-            ({ asset, trades }) => computeTradeSummary(asset, trades)
+        const data: AssetSummary[] = await Promise.all(
+            [...grouped.values()].map(async ({ asset, trades }) => {
+                const currentPrice = await fetchCurrentPrice(
+                    binance.spot,
+                    asset.symbol
+                );
+
+                return computeTradeSummary(asset, trades, currentPrice);
+            })
         );
 
         return { message: localization.asset.list, data };
@@ -197,16 +208,21 @@ export const createTradeService = (
 
         const asset = trades[0].asset;
 
+        const [currentPrice, price24hChangePercent] = await Promise.all([
+            fetchCurrentPrice(binance.spot, asset.symbol),
+            fetch24hChangePercent(binance.spot, asset.symbol),
+        ]);
+
         const recentTrades = trades
             .slice(-RECENT_TRADES_LIMIT)
             .reverse()
             .map(mapTradeToItem);
 
-        const summary = computeTradeSummary(asset, trades);
+        const summary = computeTradeSummary(asset, trades, currentPrice);
 
         const data: AssetDetail = {
             ...summary,
-            price24hChangePercent: null,
+            price24hChangePercent,
             recentTrades,
         };
 

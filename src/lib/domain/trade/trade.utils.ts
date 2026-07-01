@@ -1,3 +1,4 @@
+import { MainClient } from "binance";
 import { Prisma, TradeSideEnum } from "@prisma/client";
 import { AssetSummary } from "@/lib/validation/trade/trade.schema.js";
 import { AssetSelect } from "@/database/repositories/asset/asset.repository.const.js";
@@ -36,7 +37,8 @@ const toAssetShape = (asset: AssetSelect) => ({
 
 export const computeTradeSummary = (
     asset: AssetSelect,
-    trades: TradeSelect[]
+    trades: TradeSelect[],
+    currentPrice: Prisma.Decimal | null = null
 ): AssetSummary => {
     let totalBought = new Prisma.Decimal(0);
     let totalBoughtValue = new Prisma.Decimal(0);
@@ -62,6 +64,16 @@ export const computeTradeSummary = (
     const holdings = totalBought.minus(totalSold);
     const realizedPnl = totalSoldValue.minus(avgEntry.times(totalSold));
 
+    const marketValue =
+        currentPrice !== null && holdings.gt(0)
+            ? holdings.times(currentPrice).toString()
+            : null;
+
+    const unrealizedPnl =
+        currentPrice !== null && holdings.gt(0)
+            ? holdings.times(currentPrice.minus(avgEntry)).toString()
+            : null;
+
     return {
         asset: toAssetShape(asset),
         holdings: holdings.toString(),
@@ -69,8 +81,45 @@ export const computeTradeSummary = (
         totalSpent: totalBoughtValue.toString(),
         totalReceived: totalSoldValue.toString(),
         realizedPnl: realizedPnl.toString(),
-        unrealizedPnl: null,
-        marketValue: null,
+        unrealizedPnl,
+        marketValue,
         tradeCount: trades.length,
     };
+};
+
+export const fetchCurrentPrice = async (
+    spot: MainClient,
+    symbol: string
+): Promise<Prisma.Decimal | null> => {
+    try {
+        const ticker = await spot.getSymbolPriceTicker({ symbol });
+
+        if (Array.isArray(ticker)) {
+            return null;
+        }
+
+        return new Prisma.Decimal(ticker.price);
+    } catch {
+        return null;
+    }
+};
+
+export const fetch24hChangePercent = async (
+    spot: MainClient,
+    symbol: string
+): Promise<string | null> => {
+    try {
+        const stats = await spot.get24hrChangeStatistics({
+            symbol,
+            type: "FULL",
+        });
+
+        if (!("priceChangePercent" in stats)) {
+            return null;
+        }
+
+        return stats.priceChangePercent;
+    } catch {
+        return null;
+    }
 };
