@@ -11,6 +11,11 @@ import {
 export type UserRepository = BaseRepository<"user"> & {
     updatePaymentPlan: (userId: string, plan: PaymentPlanEnum) => Promise<void>;
 
+    updateUser: (
+        userId: string,
+        data: { firstName?: string; lastName?: string }
+    ) => Promise<UserSelect>;
+
     findUserById: (id: string) => Promise<UserSelect | null>;
 
     findUserByEmail: (email: string) => Promise<UserSelect | null>;
@@ -100,6 +105,13 @@ export const createUserRepository = (prisma: PrismaClient): UserRepository => {
                 select: { id: true },
             });
         },
+
+        updateUser: (userId, data) =>
+            prisma.user.update({
+                where: { id: userId },
+                data,
+                select: userSelectFields,
+            }),
 
         updatePaymentPlan: async (userId, plan) => {
             await prisma.user.update({

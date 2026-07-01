@@ -1,5 +1,6 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
+import { localization } from "@/lib/localization/localization.js";
 
 export const listPortfoliosQuerySchema = z.object({
     cursor: z.string().optional(),
@@ -28,7 +29,7 @@ export const updatePortfolioBodySchema = z
         description: z.string().trim().max(500).nullable().optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
-        message: "At least one field must be provided",
+        message: localization.validation.atLeastOneProvided,
     });
 
 export type UpdatePortfolioBody = z.infer<typeof updatePortfolioBodySchema>;

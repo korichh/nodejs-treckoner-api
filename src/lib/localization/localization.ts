@@ -5,6 +5,8 @@ export const localization = {
         passwordUppercase: "Password must contain at least 1 uppercase letter",
         passwordNumber: "Password must contain at least 1 number",
         passwordSymbol: "Password must contain at least 1 symbol",
+        mustBePositive: "Must be a positive number",
+        atLeastOneProvided: "At least one field must be provided",
     },
     auth: {
         invalidUserCredentials: "Invalid user credentials provided",
@@ -34,9 +36,11 @@ export const localization = {
     },
     user: {
         getMe: "User retrieved",
+        updateMe: "Profile updated",
     },
     userPreferences: {
         get: "Preferences retrieved",
+        update: "Preferences updated",
     },
     permission: {
         userNotVerified: "Account is not verified",

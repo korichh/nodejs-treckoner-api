@@ -1,4 +1,4 @@
 export enum BillingInterval {
-    Monthly = "monthly",
-    Yearly = "yearly",
+    Monthly = "Monthly",
+    Yearly = "Yearly",
 }

@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import {
@@ -8,6 +8,11 @@ import {
 
 export type UserPreferencesRepository = BaseRepository<"userPreferences"> & {
     findByUserId: (userId: string) => Promise<PreferencesSelect>;
+
+    updatePreferences: (
+        userId: string,
+        data: Prisma.UserPreferencesUpdateInput
+    ) => Promise<PreferencesSelect>;
 };
 
 export const createUserPreferencesRepository = (
@@ -33,6 +38,13 @@ export const createUserPreferencesRepository = (
 
             return preferences;
         },
+
+        updatePreferences: (userId, data) =>
+            prisma.userPreferences.update({
+                where: { userId },
+                data,
+                select: preferencesSelectFields,
+            }),
     };
 };
 

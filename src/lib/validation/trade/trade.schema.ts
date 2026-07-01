@@ -1,6 +1,7 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
 import { TradeSideEnum } from "@prisma/client";
+import { localization } from "@/lib/localization/localization.js";
 import {
     periodSchema,
     queryArraySchema,
@@ -52,11 +53,15 @@ export type AssetUpsert = z.infer<typeof assetUpsertSchema>;
 export const createTradeBodySchema = z.object({
     asset: assetUpsertSchema,
     side: z.enum(TradeSideEnum),
-    price: z.string().regex(/^\d+(\.\d+)?$/, "Must be a positive number"),
-    amount: z.string().regex(/^\d+(\.\d+)?$/, "Must be a positive number"),
+    price: z
+        .string()
+        .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive),
+    amount: z
+        .string()
+        .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive),
     feeRate: z
         .string()
-        .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
+        .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive)
         .optional()
         .default("0"),
     executedAt: z.coerce.date(),
@@ -71,22 +76,22 @@ export const updateTradeBodySchema = z
         side: z.enum(TradeSideEnum).optional(),
         price: z
             .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
+            .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive)
             .optional(),
         amount: z
             .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
+            .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive)
             .optional(),
         feeRate: z
             .string()
-            .regex(/^\d+(\.\d+)?$/, "Must be a positive number")
+            .regex(/^\d+(\.\d+)?$/, localization.validation.mustBePositive)
             .optional(),
         executedAt: z.coerce.date().optional(),
         note: z.string().trim().max(1000).nullable().optional(),
         tagIds: z.array(z.uuid()).optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
-        message: "At least one field must be provided",
+        message: localization.validation.atLeastOneProvided,
     });
 
 export type UpdateTradeBody = z.infer<typeof updateTradeBodySchema>;

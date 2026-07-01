@@ -8,4 +8,5 @@ export const mapUserPreferences = (
     defaultFeeRate: prefs.defaultFeeRate
         ? prefs.defaultFeeRate.toString()
         : null,
+    theme: prefs.theme,
 });
