@@ -34,6 +34,7 @@ import { UserPreferencesHandler } from "@/modules/user-preferences/user-preferen
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import { SubscriptionRepository } from "@/database/repositories/subscription/subscription.repository.js";
 import { OAuthAccountRepository } from "@/database/repositories/oauth-account/oauth-account.repository.js";
+import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
 import { UserPreferencesRepository } from "@/database/repositories/user-preferences/user-preferences.repository.js";
 
 export type Cradle = {
@@ -44,6 +45,8 @@ export type Cradle = {
     bullmq: Bullmq;
     binance: Binance;
     config: EnvConfig;
+
+    portfolioAssetRepository: PortfolioAssetRepository;
 
     userPreferencesService: UserPreferencesService;
     userPreferencesHandler: UserPreferencesHandler;

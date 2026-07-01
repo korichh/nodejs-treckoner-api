@@ -2,28 +2,10 @@ import { MainClient } from "binance";
 import { Prisma, TradeSideEnum } from "@prisma/client";
 import { AssetSummary } from "@/lib/validation/trade/trade.schema.js";
 import { AssetSelect } from "@/database/repositories/asset/asset.repository.const.js";
-import { TradeSelect } from "@/database/repositories/trade/trade.repository.const.js";
-
-export const groupTradesByAsset = (
-    trades: TradeSelect[]
-): Map<string, { asset: AssetSelect; trades: TradeSelect[] }> => {
-    const map = new Map<
-        string,
-        { asset: AssetSelect; trades: TradeSelect[] }
-    >();
-
-    for (const trade of trades) {
-        const key = trade.asset.id;
-
-        if (!map.has(key)) {
-            map.set(key, { asset: trade.asset, trades: [] });
-        }
-
-        map.get(key)!.trades.push(trade);
-    }
-
-    return map;
-};
+import {
+    PortfolioAssetSelect,
+    PortfolioAssetDelta,
+} from "@/database/repositories/portfolio-asset/portfolio-asset.repository.const.js";
 
 const toAssetShape = (asset: AssetSelect) => ({
     id: asset.id,
@@ -35,27 +17,57 @@ const toAssetShape = (asset: AssetSelect) => ({
     isSpotTradingAllowed: asset.isSpotTradingAllowed,
 });
 
+export const tradeToDelta = (
+    {
+        side,
+        price,
+        amount,
+    }: {
+        side: TradeSideEnum;
+        price: Prisma.Decimal;
+        amount: Prisma.Decimal;
+    },
+    sign: 1 | -1
+): PortfolioAssetDelta => {
+    const value = price.times(amount).times(sign);
+    const signedAmount = amount.times(sign);
+
+    return {
+        totalBought:
+            side === TradeSideEnum.Buy ? signedAmount : new Prisma.Decimal(0),
+        totalBoughtValue:
+            side === TradeSideEnum.Buy ? value : new Prisma.Decimal(0),
+        totalSold:
+            side === TradeSideEnum.Sell ? signedAmount : new Prisma.Decimal(0),
+        totalSoldValue:
+            side === TradeSideEnum.Sell ? value : new Prisma.Decimal(0),
+        tradeCount: sign,
+    };
+};
+
+export const combineDeltas = (
+    addDelta: PortfolioAssetDelta,
+    removeDelta: PortfolioAssetDelta
+): PortfolioAssetDelta => {
+    return {
+        totalBought: removeDelta.totalBought.plus(addDelta.totalBought),
+        totalBoughtValue: removeDelta.totalBoughtValue.plus(
+            addDelta.totalBoughtValue
+        ),
+        totalSold: removeDelta.totalSold.plus(addDelta.totalSold),
+        totalSoldValue: removeDelta.totalSoldValue.plus(
+            addDelta.totalSoldValue
+        ),
+        tradeCount: 0,
+    };
+};
+
 export const computeTradeSummary = (
-    asset: AssetSelect,
-    trades: TradeSelect[],
+    portfolioAsset: PortfolioAssetSelect,
     currentPrice: Prisma.Decimal | null = null
 ): AssetSummary => {
-    let totalBought = new Prisma.Decimal(0);
-    let totalBoughtValue = new Prisma.Decimal(0);
-    let totalSold = new Prisma.Decimal(0);
-    let totalSoldValue = new Prisma.Decimal(0);
-
-    for (const t of trades) {
-        const value = t.price.times(t.amount);
-
-        if (t.side === TradeSideEnum.Buy) {
-            totalBought = totalBought.plus(t.amount);
-            totalBoughtValue = totalBoughtValue.plus(value);
-        } else {
-            totalSold = totalSold.plus(t.amount);
-            totalSoldValue = totalSoldValue.plus(value);
-        }
-    }
+    const { asset, totalBought, totalBoughtValue, totalSold, totalSoldValue } =
+        portfolioAsset;
 
     const avgEntry = totalBought.gt(0)
         ? totalBoughtValue.div(totalBought)
@@ -83,43 +95,52 @@ export const computeTradeSummary = (
         realizedPnl: realizedPnl.toString(),
         unrealizedPnl,
         marketValue,
-        tradeCount: trades.length,
+        tradeCount: portfolioAsset.tradeCount,
     };
 };
 
-export const fetchCurrentPrice = async (
+export const fetchAllPrices = async (
     spot: MainClient,
-    symbol: string
-): Promise<Prisma.Decimal | null> => {
+    symbols: string[]
+): Promise<Map<string, Prisma.Decimal>> => {
     try {
-        const ticker = await spot.getSymbolPriceTicker({ symbol });
+        const tickers = await spot.getSymbolPriceTicker({ symbols });
+        const map = new Map<string, Prisma.Decimal>();
 
-        if (Array.isArray(ticker)) {
-            return null;
+        if (Array.isArray(tickers)) {
+            for (const ticker of tickers) {
+                map.set(ticker.symbol, new Prisma.Decimal(ticker.price));
+            }
         }
 
-        return new Prisma.Decimal(ticker.price);
+        return map;
     } catch {
-        return null;
+        return new Map();
     }
 };
 
-export const fetch24hChangePercent = async (
+export const fetchAssetMarketData = async (
     spot: MainClient,
     symbol: string
-): Promise<string | null> => {
+): Promise<{
+    currentPrice: Prisma.Decimal | null;
+    price24hChangePercent: string | null;
+}> => {
     try {
         const stats = await spot.get24hrChangeStatistics({
             symbol,
             type: "FULL",
         });
 
-        if (!("priceChangePercent" in stats)) {
-            return null;
+        if (!("priceChangePercent" in stats) || !("lastPrice" in stats)) {
+            return { currentPrice: null, price24hChangePercent: null };
         }
 
-        return stats.priceChangePercent;
+        return {
+            currentPrice: new Prisma.Decimal(stats.lastPrice),
+            price24hChangePercent: stats.priceChangePercent,
+        };
     } catch {
-        return null;
+        return { currentPrice: null, price24hChangePercent: null };
     }
 };

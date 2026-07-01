@@ -28,3 +28,14 @@ export const tradeSelectFields = {
 export type TradeSelect = Prisma.TradeGetPayload<{
     select: typeof tradeSelectFields;
 }>;
+
+export const tradeDeltaSelectFields = {
+    side: true,
+    price: true,
+    amount: true,
+    assetId: true,
+} satisfies Prisma.TradeSelect;
+
+export type TradeDeltaSelect = Prisma.TradeGetPayload<{
+    select: typeof tradeDeltaSelectFields;
+}>;

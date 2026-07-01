@@ -11,15 +11,14 @@ import {
     buildTradesFilter,
     buildTradesOrderBy,
 } from "@/lib/domain/trade/trade.filter.js";
+import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
 import {
     computeTradeSummary,
-    fetch24hChangePercent,
-    fetchCurrentPrice,
-    groupTradesByAsset,
+    fetchAllPrices,
+    fetchAssetMarketData,
 } from "@/lib/domain/trade/trade.utils.js";
 import {
     AssetDetail,
-    AssetSummary,
     CreateTradeBody,
     CreateTradeResponse,
     DeleteTradeResponse,
@@ -85,6 +84,7 @@ export type TradeService = {
 export const createTradeService = (
     tradeRepository: TradeRepository,
     portfolioRepository: PortfolioRepository,
+    portfolioAssetRepository: PortfolioAssetRepository,
     binance: Binance
 ): TradeService => ({
     listTrades: async ({ userId, portfolioId, query }) => {
@@ -175,21 +175,18 @@ export const createTradeService = (
     listAssets: async ({ userId, portfolioId }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
-        const allTrades =
-            await tradeRepository.findAllTradesByPortfolio(portfolioId);
+        const assets =
+            await portfolioAssetRepository.findAssetsByPortfolio(portfolioId);
 
-        const grouped = groupTradesByAsset(allTrades);
+        const symbols = assets.map((pa) => pa.asset.symbol);
 
-        const data: AssetSummary[] = await Promise.all(
-            [...grouped.values()].map(async ({ asset, trades }) => {
-                const currentPrice = await fetchCurrentPrice(
-                    binance.spot,
-                    asset.symbol
-                );
+        const priceMap = await fetchAllPrices(binance.spot, symbols);
 
-                return computeTradeSummary(asset, trades, currentPrice);
-            })
-        );
+        const data = assets.map((pa) => {
+            const currentPrice = priceMap.get(pa.asset.symbol) ?? null;
+
+            return computeTradeSummary(pa, currentPrice);
+        });
 
         return { message: localization.asset.list, data };
     },
@@ -197,33 +194,29 @@ export const createTradeService = (
     getAsset: async ({ userId, portfolioId, assetId }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
-        const trades = await tradeRepository.findAllTradesByAsset(
-            portfolioId,
-            assetId
-        );
+        const [asset, recentTrades] = await Promise.all([
+            portfolioAssetRepository.findAssetById(portfolioId, assetId),
 
-        if (trades.length === 0) {
+            tradeRepository.findRecentTradesByAsset(
+                portfolioId,
+                assetId,
+                RECENT_TRADES_LIMIT
+            ),
+        ]);
+
+        if (!asset) {
             throw NotFoundError(localization.asset.notFound);
         }
 
-        const asset = trades[0].asset;
+        const { currentPrice, price24hChangePercent } =
+            await fetchAssetMarketData(binance.spot, asset.asset.symbol);
 
-        const [currentPrice, price24hChangePercent] = await Promise.all([
-            fetchCurrentPrice(binance.spot, asset.symbol),
-            fetch24hChangePercent(binance.spot, asset.symbol),
-        ]);
-
-        const recentTrades = trades
-            .slice(-RECENT_TRADES_LIMIT)
-            .reverse()
-            .map(mapTradeToItem);
-
-        const summary = computeTradeSummary(asset, trades, currentPrice);
+        const summary = computeTradeSummary(asset, currentPrice);
 
         const data: AssetDetail = {
             ...summary,
             price24hChangePercent,
-            recentTrades,
+            recentTrades: recentTrades.map(mapTradeToItem),
         };
 
         return { message: localization.asset.get, data };

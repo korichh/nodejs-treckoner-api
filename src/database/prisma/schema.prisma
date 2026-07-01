@@ -138,6 +138,7 @@ model Portfolio {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   trades           Trade[]
+  portfolioAssets  PortfolioAsset[]
   lastActiveInPref UserPreferences[]
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -156,7 +157,8 @@ model Asset {
   status               String
   isSpotTradingAllowed Boolean @map("is_spot_trading_allowed")
 
-  trades Trade[]
+  trades          Trade[]
+  portfolioAssets PortfolioAsset[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -164,6 +166,28 @@ model Asset {
   @@unique([symbol])
   @@index([baseAsset])
   @@map("assets")
+}
+
+model PortfolioAsset {
+  id               String  @id @default(uuid()) @db.Uuid
+  totalBought      Decimal @default(0) @map("total_bought") @db.Decimal(24, 8)
+  totalBoughtValue Decimal @default(0) @map("total_bought_value") @db.Decimal(24, 8)
+  totalSold        Decimal @default(0) @map("total_sold") @db.Decimal(24, 8)
+  totalSoldValue   Decimal @default(0) @map("total_sold_value") @db.Decimal(24, 8)
+  tradeCount       Int     @default(0) @map("trade_count")
+
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  assetId String @map("asset_id") @db.Uuid
+  asset   Asset  @relation(fields: [assetId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([portfolioId, assetId])
+  @@index([portfolioId])
+  @@map("portfolio_assets")
 }
 
 enum TradeSideEnum {

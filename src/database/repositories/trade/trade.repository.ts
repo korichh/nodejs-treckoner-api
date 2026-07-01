@@ -1,10 +1,12 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { NotFoundError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { SortEnum } from "@/lib/validation/shared.schema.js";
 import { localization } from "@/lib/localization/localization.js";
 import { AssetUpsert } from "@/lib/validation/trade/trade.schema.js";
-import { TradeSelect, tradeSelectFields } from "./trade.repository.const.js";
+import { buildTradesOrderBy } from "@/lib/domain/trade/trade.filter.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
+import { combineDeltas, tradeToDelta } from "@/lib/domain/trade/trade.utils.js";
 import {
     AssetSelect,
     assetSelectFields,
@@ -13,6 +15,12 @@ import {
     getCursorParams,
     getNextCursor,
 } from "@/lib/pagination/cursor.pagination.js";
+import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
+import {
+    tradeDeltaSelectFields,
+    TradeSelect,
+    tradeSelectFields,
+} from "./trade.repository.const.js";
 
 type TradeCreateData = Pick<
     Prisma.TradeUncheckedCreateInput,
@@ -30,7 +38,7 @@ export type TradeRepository = BaseRepository<"trade"> & {
         params: {
             cursor?: string;
             limit: number;
-            orderBy: Prisma.TradeOrderByWithRelationInput;
+            orderBy: Prisma.TradeOrderByWithRelationInput[];
             where?: Prisma.TradeWhereInput;
         }
     ) => Promise<{ items: TradeSelect[]; nextCursor: string | null }>;
@@ -50,6 +58,12 @@ export type TradeRepository = BaseRepository<"trade"> & {
         portfolioId: string
     ) => Promise<TradeSelect>;
 
+    findRecentTradesByAsset: (
+        portfolioId: string,
+        assetId: string,
+        limit: number
+    ) => Promise<TradeSelect[]>;
+
     createTrade: (
         portfolioId: string,
         assetData: AssetUpsert,
@@ -64,20 +78,14 @@ export type TradeRepository = BaseRepository<"trade"> & {
 
     deleteTrade: (tradeId: string, portfolioId: string) => Promise<void>;
 
-    findAllTradesByPortfolio: (portfolioId: string) => Promise<TradeSelect[]>;
-
-    findAllTradesByAsset: (
-        portfolioId: string,
-        assetId: string
-    ) => Promise<TradeSelect[]>;
-
     findDistinctAssetsByPortfolio: (
         portfolioId: string
     ) => Promise<AssetSelect[]>;
 };
 
 export const createTradeRepository = (
-    prisma: PrismaClient
+    prisma: PrismaClient,
+    portfolioAssetRepository: PortfolioAssetRepository
 ): TradeRepository => {
     const repository = generateRepository(prisma, "Trade");
 
@@ -123,14 +131,20 @@ export const createTradeRepository = (
             return trade;
         },
 
+        findRecentTradesByAsset: (portfolioId, assetId, limit) =>
+            prisma.trade.findMany({
+                where: { portfolioId, assetId },
+                select: tradeSelectFields,
+                orderBy: buildTradesOrderBy(SortEnum.Newest),
+                take: limit,
+            }),
+
         createTrade: async (portfolioId, assetData, data) => {
             const { tagIds, ...tradeData } = data;
 
             return prisma.$transaction(async (tx) => {
                 const asset = await tx.asset.upsert({
-                    where: {
-                        symbol: assetData.symbol,
-                    },
+                    where: { symbol: assetData.symbol },
                     create: {
                         symbol: assetData.symbol,
                         baseAsset: assetData.baseAsset,
@@ -143,7 +157,7 @@ export const createTradeRepository = (
                     select: { id: true },
                 });
 
-                return tx.trade.create({
+                const trade = await tx.trade.create({
                     data: {
                         ...tradeData,
                         portfolioId,
@@ -155,44 +169,83 @@ export const createTradeRepository = (
                     },
                     select: tradeSelectFields,
                 });
+
+                const delta = tradeToDelta(trade, 1);
+
+                await portfolioAssetRepository.applyDelta(
+                    tx,
+                    portfolioId,
+                    asset.id,
+                    delta
+                );
+
+                return trade;
             });
         },
 
-        updateTrade: (tradeId, portfolioId, data) => {
-            const { tagIds, ...rest } = data;
+        updateTrade: async (tradeId, portfolioId, data) => {
+            const { tagIds, ...restData } = data;
 
-            return prisma.trade.update({
-                where: { id: tradeId, portfolioId },
-                data: {
-                    ...rest,
-                    ...(tagIds !== undefined && {
-                        tags: {
-                            deleteMany: {},
-                            create: tagIds.map((tagId) => ({ tagId })),
-                        },
-                    }),
-                },
-                select: tradeSelectFields,
+            return prisma.$transaction(async (tx) => {
+                const existing = await tx.trade.findFirstOrThrow({
+                    where: { id: tradeId, portfolioId },
+                    select: tradeDeltaSelectFields,
+                });
+
+                const trade = await tx.trade.update({
+                    where: { id: tradeId, portfolioId },
+                    data: {
+                        ...restData,
+                        ...(tagIds?.length && {
+                            tags: {
+                                deleteMany: {},
+                                create: tagIds.map((tagId) => ({ tagId })),
+                            },
+                        }),
+                    },
+                    select: tradeSelectFields,
+                });
+
+                const removeDelta = tradeToDelta(existing, -1);
+                const addDelta = tradeToDelta(trade, 1);
+                const combinedDelta = combineDeltas(addDelta, removeDelta);
+
+                await portfolioAssetRepository.applyDelta(
+                    tx,
+                    portfolioId,
+                    existing.assetId,
+                    combinedDelta
+                );
+
+                return trade;
             });
         },
 
         deleteTrade: async (tradeId, portfolioId) => {
-            await prisma.trade.delete({ where: { id: tradeId, portfolioId } });
+            await prisma.$transaction(async (tx) => {
+                const trade = await tx.trade.findFirstOrThrow({
+                    where: { id: tradeId, portfolioId },
+                    select: tradeDeltaSelectFields,
+                });
+
+                await tx.trade.delete({ where: { id: tradeId, portfolioId } });
+
+                const delta = tradeToDelta(trade, -1);
+
+                await portfolioAssetRepository.applyDelta(
+                    tx,
+                    portfolioId,
+                    trade.assetId,
+                    delta
+                );
+
+                await portfolioAssetRepository.pruneIfEmpty(
+                    tx,
+                    portfolioId,
+                    trade.assetId
+                );
+            });
         },
-
-        findAllTradesByPortfolio: (portfolioId) =>
-            prisma.trade.findMany({
-                where: { portfolioId },
-                select: tradeSelectFields,
-                orderBy: { executedAt: "asc" },
-            }),
-
-        findAllTradesByAsset: (portfolioId, assetId) =>
-            prisma.trade.findMany({
-                where: { portfolioId, assetId },
-                select: tradeSelectFields,
-                orderBy: { executedAt: "asc" },
-            }),
 
         findDistinctAssetsByPortfolio: async (portfolioId) => {
             const rows = await prisma.trade.findMany({

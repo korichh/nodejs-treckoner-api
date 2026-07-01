@@ -6,9 +6,11 @@ import { PeriodEnum, SortEnum } from "@/lib/validation/shared.schema.js";
 
 export const buildTradesOrderBy = (
     sort: ListTradesQuery["sort"]
-): Prisma.TradeOrderByWithRelationInput => ({
-    executedAt: sort === SortEnum.Oldest ? "asc" : "desc",
-});
+): Prisma.TradeOrderByWithRelationInput[] => {
+    const dir = sort === SortEnum.Oldest ? "asc" : "desc";
+
+    return [{ executedAt: dir }, { createdAt: dir }, { id: "asc" }];
+};
 
 export const buildTradesFilter = ({
     side,
