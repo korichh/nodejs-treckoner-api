@@ -181,6 +181,7 @@ const assetSummarySchema = z.object({
     totalReceived: z.string(),
     realizedPnl: z.string(),
     unrealizedPnl: z.string().nullable(),
+    currentPrice: z.string().nullable(),
     marketValue: z.string().nullable(),
     tradeCount: z.number().int(),
 });

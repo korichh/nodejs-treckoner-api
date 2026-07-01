@@ -94,6 +94,7 @@ export const computeTradeSummary = (
         totalReceived: totalSoldValue.toString(),
         realizedPnl: realizedPnl.toString(),
         unrealizedPnl,
+        currentPrice: currentPrice === null ? null : currentPrice.toString(),
         marketValue,
         tradeCount: portfolioAsset.tradeCount,
     };
