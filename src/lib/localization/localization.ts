@@ -7,6 +7,7 @@ export const localization = {
         passwordSymbol: "Password must contain at least 1 symbol",
         mustBePositive: "Must be a positive number",
         atLeastOneProvided: "At least one field must be provided",
+        tooManyTags: "A trade can have at most 10 tags",
     },
     auth: {
         invalidUserCredentials: "Invalid user credentials provided",
@@ -75,6 +76,14 @@ export const localization = {
         get: "Asset retrieved",
         notFound: "Asset not found",
         search: "Asset search results",
+    },
+    tag: {
+        list: "Tags retrieved",
+        create: "Tag created",
+        update: "Tag updated",
+        delete: "Tag deleted",
+        notFound: "Tag not found",
+        alreadyExists: "A tag with this name already exists",
     },
     billing: {
         createCheckoutSession: "Checkout session created",

@@ -1,7 +1,9 @@
 /* eslint-disable no-magic-numbers */
 import z from "zod";
 import { TradeSideEnum } from "@prisma/client";
+import { tagItemSchema } from "../tag/tag.schema.js";
 import { localization } from "@/lib/localization/localization.js";
+import { MAX_TAGS_PER_TRADE } from "@/lib/domain/trade/trade.const.js";
 import {
     periodSchema,
     queryArraySchema,
@@ -35,6 +37,7 @@ export const listTradesQuerySchema = z.object({
     side: z.enum(TradeSideEnum).optional(),
     period: periodSchema.optional(),
     assetIds: queryArraySchema(z.uuid()).optional(),
+    tagIds: queryArraySchema(z.uuid()).optional(),
 });
 
 export type ListTradesQuery = z.infer<typeof listTradesQuerySchema>;
@@ -66,7 +69,11 @@ export const createTradeBodySchema = z.object({
         .default("0"),
     executedAt: z.coerce.date(),
     note: z.string().trim().max(1000).nullable().optional(),
-    tagIds: z.array(z.uuid()).optional().default([]),
+    tagIds: z
+        .array(z.uuid())
+        .max(MAX_TAGS_PER_TRADE, localization.validation.tooManyTags)
+        .optional()
+        .default([]),
 });
 
 export type CreateTradeBody = z.infer<typeof createTradeBodySchema>;
@@ -88,7 +95,10 @@ export const updateTradeBodySchema = z
             .optional(),
         executedAt: z.coerce.date().optional(),
         note: z.string().trim().max(1000).nullable().optional(),
-        tagIds: z.array(z.uuid()).optional(),
+        tagIds: z
+            .array(z.uuid())
+            .max(MAX_TAGS_PER_TRADE, localization.validation.tooManyTags)
+            .optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
         message: localization.validation.atLeastOneProvided,
@@ -173,6 +183,7 @@ export const tradeFiltersResponseSchema = z.object({
     data: z.object({
         sides: z.array(z.enum(TradeSideEnum)),
         assets: z.array(tradeAssetSchema),
+        tags: z.array(tagItemSchema),
     }),
 });
 

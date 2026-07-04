@@ -8,10 +8,6 @@ import { buildTradesOrderBy } from "@/lib/domain/trade/trade.filter.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import { combineDeltas, tradeToDelta } from "@/lib/domain/trade/trade.utils.js";
 import {
-    AssetSelect,
-    assetSelectFields,
-} from "../asset/asset.repository.const.js";
-import {
     getCursorParams,
     getNextCursor,
 } from "@/lib/pagination/cursor.pagination.js";
@@ -77,10 +73,6 @@ export type TradeRepository = BaseRepository<"trade"> & {
     ) => Promise<TradeSelect>;
 
     deleteTrade: (tradeId: string, portfolioId: string) => Promise<void>;
-
-    findDistinctAssetsByPortfolio: (
-        portfolioId: string
-    ) => Promise<AssetSelect[]>;
 };
 
 export const createTradeRepository = (
@@ -253,17 +245,6 @@ export const createTradeRepository = (
                     await tx.asset.delete({ where: { id: trade.assetId } });
                 }
             });
-        },
-
-        findDistinctAssetsByPortfolio: async (portfolioId) => {
-            const rows = await prisma.trade.findMany({
-                where: { portfolioId },
-                select: { asset: { select: assetSelectFields } },
-                distinct: ["assetId"],
-                orderBy: { asset: { symbol: "asc" } },
-            });
-
-            return rows.map((r) => r.asset);
         },
     };
 };

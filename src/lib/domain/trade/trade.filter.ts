@@ -16,6 +16,7 @@ export const buildTradesFilter = ({
     side,
     period,
     assetIds,
+    tagIds,
 }: Omit<
     ListTradesQuery,
     "cursor" | "limit" | "sort"
@@ -28,6 +29,10 @@ export const buildTradesFilter = ({
 
     if (assetIds?.length) {
         filters.push({ assetId: { in: assetIds } });
+    }
+
+    if (tagIds?.length) {
+        filters.push({ tags: { some: { tagId: { in: tagIds } } } });
     }
 
     if (period && period !== PeriodEnum.All) {

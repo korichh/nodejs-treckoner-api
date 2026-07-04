@@ -6,6 +6,7 @@ import { localization } from "@/lib/localization/localization.js";
 import { mapTradeToItem } from "@/lib/domain/trade/trade.mapper.js";
 import { computeTradeSummary } from "@/lib/domain/trade/trade.utils.js";
 import { RECENT_TRADES_LIMIT } from "@/lib/domain/trade/trade.const.js";
+import { TagRepository } from "@/database/repositories/tag/tag.repository.js";
 import { TradeRepository } from "@/database/repositories/trade/trade.repository.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import {
@@ -81,15 +82,16 @@ export const createTradeService = (
     tradeRepository: TradeRepository,
     portfolioRepository: PortfolioRepository,
     portfolioAssetRepository: PortfolioAssetRepository,
+    tagRepository: TagRepository,
     binanceService: BinanceService
 ): TradeService => ({
     listTrades: async ({ userId, portfolioId, query }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
-        const { cursor, limit, sort, side, period, assetIds } = query;
+        const { cursor, limit, sort, side, period, assetIds, tagIds } = query;
 
         const orderBy = buildTradesOrderBy(sort);
-        const where = buildTradesFilter({ side, period, assetIds });
+        const where = buildTradesFilter({ side, period, assetIds, tagIds });
 
         const [{ items, nextCursor }, total] = await Promise.all([
             tradeRepository.findTradesByPortfolio(portfolioId, {
@@ -111,14 +113,17 @@ export const createTradeService = (
     getTradeFilters: async ({ userId, portfolioId }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
 
-        const assets =
-            await tradeRepository.findDistinctAssetsByPortfolio(portfolioId);
+        const [assets, tags] = await Promise.all([
+            portfolioAssetRepository.findDistinctByPortfolio(portfolioId),
+            tagRepository.findDistinctByPortfolio(portfolioId),
+        ]);
 
         return {
             message: localization.trade.filters,
             data: {
                 sides: Object.values(TradeSideEnum),
                 assets,
+                tags,
             },
         };
     },

@@ -2,6 +2,10 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import {
+    AssetSelect,
+    assetSelectFields,
+} from "@/database/repositories/asset/asset.repository.const.js";
+import {
     PortfolioAssetSelect,
     PortfolioAssetDelta,
     portfolioAssetSelectFields,
@@ -29,6 +33,8 @@ export type PortfolioAssetRepository = BaseRepository<"portfolioAsset"> & {
         portfolioId: string,
         assetId: string
     ) => Promise<PortfolioAssetSelect | null>;
+
+    findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
 };
 
 export const createPortfolioAssetRepository = (
@@ -79,6 +85,16 @@ export const createPortfolioAssetRepository = (
                 where: { portfolioId_assetId: { portfolioId, assetId } },
                 select: portfolioAssetSelectFields,
             }),
+
+        findDistinctByPortfolio: async (portfolioId) => {
+            const rows = await prisma.portfolioAsset.findMany({
+                where: { portfolioId },
+                select: { asset: { select: assetSelectFields } },
+                orderBy: { asset: { symbol: "asc" } },
+            });
+
+            return rows.map((r) => r.asset);
+        },
     };
 };
 

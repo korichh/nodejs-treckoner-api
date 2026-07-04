@@ -13,8 +13,6 @@ export type AssetRepository = BaseRepository<"asset"> & {
         isSpotTradingAllowed: boolean;
     }) => Promise<AssetSelect>;
 
-    findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
-
     pruneOrphanedAssets: () => Promise<number>;
 };
 
@@ -47,17 +45,6 @@ export const createAssetRepository = (
                 update: {},
                 select: assetSelectFields,
             }),
-
-        findDistinctByPortfolio: async (portfolioId) => {
-            const rows = await prisma.trade.findMany({
-                where: { portfolioId },
-                select: { asset: { select: assetSelectFields } },
-                distinct: ["assetId"],
-                orderBy: { asset: { symbol: "asc" } },
-            });
-
-            return rows.map((r) => r.asset);
-        },
 
         pruneOrphanedAssets: async () => {
             const { count } = await prisma.asset.deleteMany({

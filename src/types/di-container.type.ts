@@ -7,6 +7,8 @@ import { Bullmq } from "@/plugins/bullmq.js";
 import { Binance } from "@/plugins/binance.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { PrismaClient } from "@prisma/client/extension";
+import { TagService } from "@/modules/tag/tag.service.js";
+import { TagHandler } from "@/modules/tag/tag.handler.js";
 import { TokenService } from "@/lib/auth/token.service.js";
 import { OAuthService } from "@/lib/auth/oauth.service.js";
 import { EmailService } from "@/lib/email/email.service.js";
@@ -24,6 +26,7 @@ import { BillingService } from "@/modules/billing/billing.service.js";
 import { BillingHandler } from "@/modules/billing/billing.handler.js";
 import { PortfolioService } from "@/modules/portfolio/portfolio.service.js";
 import { PortfolioHandler } from "@/modules/portfolio/portfolio.handler.js";
+import { TagRepository } from "@/database/repositories/tag/tag.repository.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import { ApplicationService } from "@/modules/application/application.service.js";
 import { ApplicationHandler } from "@/modules/application/application.handler.js";
@@ -46,6 +49,11 @@ export type Cradle = {
     bullmq: Bullmq;
     binance: Binance;
     config: EnvConfig;
+
+    tagRepository: TagRepository;
+
+    tagService: TagService;
+    tagHandler: TagHandler;
 
     binanceService: BinanceService;
 
