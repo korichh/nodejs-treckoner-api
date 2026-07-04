@@ -14,6 +14,8 @@ export type AssetRepository = BaseRepository<"asset"> & {
     }) => Promise<AssetSelect>;
 
     findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
+
+    pruneOrphanedAssets: () => Promise<number>;
 };
 
 export const createAssetRepository = (
@@ -55,6 +57,14 @@ export const createAssetRepository = (
             });
 
             return rows.map((r) => r.asset);
+        },
+
+        pruneOrphanedAssets: async () => {
+            const { count } = await prisma.asset.deleteMany({
+                where: { trades: { none: {} } },
+            });
+
+            return count;
         },
     };
 };

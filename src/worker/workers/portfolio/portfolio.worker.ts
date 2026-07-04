@@ -30,7 +30,10 @@ const registerSchedulers = async (queue: PortfolioQueue) => {
 const createProcessor = (repositories: Repositories) => {
     return async (job: Job) => {
         if (job.name === PortfolioWorkerJob.PurgeExpiredPortfolios) {
-            await purgePortfoliosJob(repositories.portfolio);
+            await purgePortfoliosJob(
+                repositories.portfolio,
+                repositories.asset
+            );
         }
     };
 };

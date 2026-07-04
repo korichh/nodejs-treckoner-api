@@ -244,6 +244,14 @@ export const createTradeRepository = (
                     portfolioId,
                     trade.assetId
                 );
+
+                const remainingTrades = await tx.trade.count({
+                    where: { assetId: trade.assetId },
+                });
+
+                if (remainingTrades === 0) {
+                    await tx.asset.delete({ where: { id: trade.assetId } });
+                }
             });
         },
 
