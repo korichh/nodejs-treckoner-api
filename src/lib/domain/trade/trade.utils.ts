@@ -1,4 +1,3 @@
-import { MainClient } from "binance";
 import { Prisma, TradeSideEnum } from "@prisma/client";
 import { AssetSummary } from "@/lib/validation/trade/trade.schema.js";
 import { AssetSelect } from "@/database/repositories/asset/asset.repository.const.js";
@@ -98,50 +97,4 @@ export const computeTradeSummary = (
         marketValue,
         tradeCount: portfolioAsset.tradeCount,
     };
-};
-
-export const fetchAllPrices = async (
-    spot: MainClient,
-    symbols: string[]
-): Promise<Map<string, Prisma.Decimal>> => {
-    try {
-        const tickers = await spot.getSymbolPriceTicker({ symbols });
-        const map = new Map<string, Prisma.Decimal>();
-
-        if (Array.isArray(tickers)) {
-            for (const ticker of tickers) {
-                map.set(ticker.symbol, new Prisma.Decimal(ticker.price));
-            }
-        }
-
-        return map;
-    } catch {
-        return new Map();
-    }
-};
-
-export const fetchAssetMarketData = async (
-    spot: MainClient,
-    symbol: string
-): Promise<{
-    currentPrice: Prisma.Decimal | null;
-    price24hChangePercent: string | null;
-}> => {
-    try {
-        const stats = await spot.get24hrChangeStatistics({
-            symbol,
-            type: "FULL",
-        });
-
-        if (!("priceChangePercent" in stats) || !("lastPrice" in stats)) {
-            return { currentPrice: null, price24hChangePercent: null };
-        }
-
-        return {
-            currentPrice: new Prisma.Decimal(stats.lastPrice),
-            price24hChangePercent: stats.priceChangePercent,
-        };
-    } catch {
-        return { currentPrice: null, price24hChangePercent: null };
-    }
 };

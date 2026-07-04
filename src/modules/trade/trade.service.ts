@@ -1,9 +1,10 @@
 import { TradeSideEnum } from "@prisma/client";
-import { Binance } from "@/plugins/binance.js";
 import { NotFoundError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { BinanceService } from "@/lib/binance/binance.service.js";
 import { localization } from "@/lib/localization/localization.js";
 import { mapTradeToItem } from "@/lib/domain/trade/trade.mapper.js";
+import { computeTradeSummary } from "@/lib/domain/trade/trade.utils.js";
 import { RECENT_TRADES_LIMIT } from "@/lib/domain/trade/trade.const.js";
 import { TradeRepository } from "@/database/repositories/trade/trade.repository.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
@@ -12,11 +13,6 @@ import {
     buildTradesOrderBy,
 } from "@/lib/domain/trade/trade.filter.js";
 import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
-import {
-    computeTradeSummary,
-    fetchAllPrices,
-    fetchAssetMarketData,
-} from "@/lib/domain/trade/trade.utils.js";
 import {
     AssetDetail,
     CreateTradeBody,
@@ -85,7 +81,7 @@ export const createTradeService = (
     tradeRepository: TradeRepository,
     portfolioRepository: PortfolioRepository,
     portfolioAssetRepository: PortfolioAssetRepository,
-    binance: Binance
+    binanceService: BinanceService
 ): TradeService => ({
     listTrades: async ({ userId, portfolioId, query }) => {
         await portfolioRepository.findPortfolioByIdOrFail(portfolioId, userId);
@@ -180,7 +176,7 @@ export const createTradeService = (
 
         const symbols = assets.map((pa) => pa.asset.symbol);
 
-        const priceMap = await fetchAllPrices(binance.spot, symbols);
+        const priceMap = await binanceService.getPrices({ symbols });
 
         const data = assets.map((pa) => {
             const currentPrice = priceMap.get(pa.asset.symbol) ?? null;
@@ -209,7 +205,9 @@ export const createTradeService = (
         }
 
         const { currentPrice, price24hChangePercent } =
-            await fetchAssetMarketData(binance.spot, asset.asset.symbol);
+            await binanceService.getMarketData({
+                symbol: asset.asset.symbol,
+            });
 
         const summary = computeTradeSummary(asset, currentPrice);
 

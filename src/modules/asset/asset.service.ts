@@ -1,8 +1,6 @@
-import { Redis } from "ioredis";
-import { MainClient, USDMClient } from "binance";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { localization } from "@/lib/localization/localization.js";
-import { getBinanceSymbols } from "@/lib/domain/asset/asset.utils.js";
+import { BinanceService } from "@/lib/binance/binance.service.js";
 import { ASSET_SEARCH_LIMIT } from "@/lib/domain/asset/asset.const.js";
 import {
     SearchAssetsQuery,
@@ -14,11 +12,10 @@ export type AssetService = {
 };
 
 export const createAssetService = (
-    binance: { spot: MainClient; futures: USDMClient },
-    redis: Redis
+    binanceService: BinanceService
 ): AssetService => ({
     searchAssets: async ({ q }) => {
-        const allSymbols = await getBinanceSymbols(binance, redis);
+        const allSymbols = await binanceService.getExchangeSymbols();
         const qUpper = q.toUpperCase();
 
         const filtered = allSymbols
