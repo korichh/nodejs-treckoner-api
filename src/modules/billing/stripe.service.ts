@@ -2,11 +2,12 @@
 import Stripe from "stripe";
 import { IncomingHttpHeaders } from "http";
 import { EnvConfig } from "@/plugins/env.js";
+import { Bullmq } from "@/plugins/bullmq.js";
 import { PaymentPlanEnum } from "@prisma/client";
 import { BadRequestError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
-import { EmailService } from "@/lib/email/email.service.js";
 import { localization } from "@/lib/localization/localization.js";
+import { EmailWorkerJob } from "@/worker/workers/email/email.types.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import {
     getPlanFromPriceId,
@@ -30,7 +31,7 @@ export const createStripeService = (
     stripe: Stripe,
     userRepository: UserRepository,
     subscriptionRepository: SubscriptionRepository,
-    emailService: EmailService
+    bullmq: Bullmq
 ): StripeService => ({
     handleWebhook: async ({ headers, body }) => {
         const signature = String(headers["stripe-signature"]);
@@ -90,11 +91,14 @@ export const createStripeService = (
             const user = await userRepository.findUserById(userId);
 
             if (user) {
-                await emailService.sendSubscriptionStartedEmail({
-                    to: user.email,
-                    plan,
-                    isTrial: stripeSubscription.status === "trialing",
-                });
+                await bullmq.emailQueue.addTyped(
+                    EmailWorkerJob.SendSubscriptionStartedEmail,
+                    {
+                        to: user.email,
+                        plan,
+                        isTrial: stripeSubscription.status === "trialing",
+                    }
+                );
             }
 
             break;
@@ -133,7 +137,8 @@ export const createStripeService = (
                         (stripeSubscription.items.data[0]
                             ?.current_period_end ?? 0) * 1000
                     ),
-                    cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
+                    cancelAtPeriodEnd:
+                            stripeSubscription.cancel_at_period_end,
                 }
             );
 
@@ -157,9 +162,10 @@ export const createStripeService = (
                 );
 
                 if (user) {
-                    await emailService.sendSubscriptionCancelledEmail({
-                        to: user.email,
-                    });
+                    await bullmq.emailQueue.addTyped(
+                        EmailWorkerJob.SendSubscriptionCancelledEmail,
+                        { to: user.email }
+                    );
                 }
             }
 
@@ -223,7 +229,8 @@ export const createStripeService = (
                         (stripeSubscription.items.data[0]
                             ?.current_period_end ?? 0) * 1000
                     ),
-                    cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
+                    cancelAtPeriodEnd:
+                            stripeSubscription.cancel_at_period_end,
                 }
             );
 
@@ -246,7 +253,10 @@ export const createStripeService = (
                         stripeSubscriptionId
                     );
 
-            if (!subscription?.currentPeriodEnd || !subscription.stripeCustomerId) {
+            if (
+                !subscription?.currentPeriodEnd ||
+                    !subscription.stripeCustomerId
+            ) {
                 break;
             }
 
@@ -261,10 +271,15 @@ export const createStripeService = (
                 }
             );
 
-            const user = await userRepository.findUserById(subscription.userId);
+            const user = await userRepository.findUserById(
+                subscription.userId
+            );
 
             if (user) {
-                await emailService.sendPaymentFailedEmail({ to: user.email });
+                await bullmq.emailQueue.addTyped(
+                    EmailWorkerJob.SendPaymentFailedEmail,
+                    { to: user.email }
+                );
             }
 
             break;
@@ -282,10 +297,15 @@ export const createStripeService = (
                 break;
             }
 
-            const user = await userRepository.findUserById(subscription.userId);
+            const user = await userRepository.findUserById(
+                subscription.userId
+            );
 
             if (user) {
-                await emailService.sendTrialEndingEmail({ to: user.email });
+                await bullmq.emailQueue.addTyped(
+                    EmailWorkerJob.SendTrialEndingEmail,
+                    { to: user.email }
+                );
             }
 
             break;

@@ -11,7 +11,6 @@ import { TagService } from "@/modules/tag/tag.service.js";
 import { TagHandler } from "@/modules/tag/tag.handler.js";
 import { TokenService } from "@/lib/auth/token.service.js";
 import { OAuthService } from "@/lib/auth/oauth.service.js";
-import { EmailService } from "@/lib/email/email.service.js";
 import { UserService } from "@/modules/user/user.service.js";
 import { UserHandler } from "@/modules/user/user.handler.js";
 import { AuthService } from "@/modules/auth/auth.service.js";
@@ -86,7 +85,6 @@ export type Cradle = {
 
     jwt: JWT;
 
-    emailService: EmailService;
     otpService: OtpService;
     tokenService: TokenService;
     oauthService: OAuthService;

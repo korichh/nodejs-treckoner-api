@@ -2,13 +2,13 @@ import fp from "fastify-plugin";
 import { Redis } from "ioredis";
 import { FastifyInstance } from "fastify";
 import { FastifyPlugin } from "@/lib/fastify/fastify.constant.js";
-import { createExampleQueue } from "@/worker/queues/example/example.queue.js";
+import { createEmailQueue } from "@/worker/queues/email/email.queue.js";
 import { createPortfolioQueue } from "@/worker/queues/portfolio/portfolio.queue.js";
 
 const createBullmq = (redis: Redis) => {
     return {
         portfolioQueue: createPortfolioQueue(redis),
-        exampleQueue: createExampleQueue(redis),
+        emailQueue: createEmailQueue(redis),
     };
 };
 

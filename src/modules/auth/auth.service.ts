@@ -1,15 +1,16 @@
 import axios from "axios";
 import { FastifyBaseLogger } from "fastify";
 import { EnvConfig } from "@/plugins/env.js";
+import { Bullmq } from "@/plugins/bullmq.js";
 import { hashing } from "@/lib/hashing/hashing.js";
 import { OtpService } from "@/lib/auth/otp.service.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { TokenService } from "@/lib/auth/token.service.js";
 import { OAuthService } from "@/lib/auth/oauth.service.js";
-import { EmailService } from "@/lib/email/email.service.js";
 import { localization } from "@/lib/localization/localization.js";
 import { parseExpiresIn } from "@/lib/domain/auth/token.utils.js";
 import { buildUserInfo } from "@/lib/domain/auth/user-info.utils.js";
+import { EmailWorkerJob } from "@/worker/workers/email/email.types.js";
 import { parseOAuthStateQuery } from "@/lib/domain/auth/oauth.utils.js";
 import { UserRepository } from "@/database/repositories/user/user.repository.js";
 import { TokenRepository } from "@/database/repositories/token/token.repository.js";
@@ -104,7 +105,7 @@ export const createAuthService = (
     tokenRepository: TokenRepository,
     otpService: OtpService,
     oauthService: OAuthService,
-    emailService: EmailService,
+    bullmq: Bullmq,
     log: FastifyBaseLogger
 ): AuthService => ({
     registerUser: async ({ body }) => {
@@ -138,7 +139,10 @@ export const createAuthService = (
 
         const otpCode = await otpService.generateAndStoreOtp(userId);
 
-        await emailService.sendOtpEmail({ to: email, otpCode });
+        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendOtpEmail, {
+            to: email,
+            otpCode,
+        });
 
         return {
             message: existingUser
@@ -216,7 +220,10 @@ export const createAuthService = (
 
         const otpCode = await otpService.generateAndStoreOtp(user.id);
 
-        await emailService.sendOtpEmail({ to: email, otpCode });
+        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendOtpEmail, {
+            to: email,
+            otpCode,
+        });
 
         return {
             message: localization.auth.resendOtp,
@@ -261,7 +268,10 @@ export const createAuthService = (
 
         await tokenRepository.deleteEmailVerificationTokensByUser(user.id);
 
-        await emailService.sendWelcomeEmail({ to: user.email, firstName: user.firstName });
+        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendWelcomeEmail, {
+            to: user.email,
+            firstName: user.firstName,
+        });
 
         const userInfo = buildUserInfo(user);
 
@@ -399,10 +409,10 @@ export const createAuthService = (
 
         const resetPasswordUrl = `${config.FRONTEND_URL}/reset-password?token=${resetPasswordToken}`;
 
-        await emailService.sendResetPasswordEmail({
-            to: email,
-            resetPasswordUrl,
-        });
+        await bullmq.emailQueue.addTyped(
+            EmailWorkerJob.SendResetPasswordEmail,
+            { to: email, resetPasswordUrl }
+        );
 
         await tokenRepository.createResetPasswordToken(user.id, {
             token: resetPasswordToken,
@@ -487,7 +497,7 @@ export const createAuthService = (
         });
 
         if (isNew) {
-            await emailService.sendWelcomeEmail({
+            await bullmq.emailQueue.addTyped(EmailWorkerJob.SendWelcomeEmail, {
                 to: googleData.email,
                 firstName: googleData.given_name ?? "",
             });

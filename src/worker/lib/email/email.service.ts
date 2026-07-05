@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
-import { EnvConfig } from "@/plugins/env.js";
-import { addDIResolverName } from "@/lib/awilix/awilix.js";
+import { WorkerEnvConfig } from "@/worker/lib/env/env.js";
 
 export type EmailService = {
     sendResetPasswordEmail: (args: {
@@ -10,7 +9,10 @@ export type EmailService = {
 
     sendOtpEmail: (args: { to: string; otpCode: string }) => Promise<void>;
 
-    sendWelcomeEmail: (args: { to: string; firstName: string }) => Promise<void>;
+    sendWelcomeEmail: (args: {
+        to: string;
+        firstName: string;
+    }) => Promise<void>;
 
     sendSubscriptionStartedEmail: (args: {
         to: string;
@@ -25,7 +27,7 @@ export type EmailService = {
     sendSubscriptionCancelledEmail: (args: { to: string }) => Promise<void>;
 };
 
-export const createEmailService = (config: EnvConfig): EmailService => {
+export const createEmailService = (config: WorkerEnvConfig): EmailService => {
     const transporter = nodemailer.createTransport({
         service: "gmail",
         auth: {
@@ -101,5 +103,3 @@ export const createEmailService = (config: EnvConfig): EmailService => {
         },
     };
 };
-
-addDIResolverName(createEmailService, "emailService");

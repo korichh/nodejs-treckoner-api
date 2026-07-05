@@ -3,6 +3,7 @@ import { getEnv } from "./lib/env/env.js";
 import { logger } from "./lib/logger/logger.js";
 import { createRedis } from "./lib/redis/redis.js";
 import { createPrisma } from "./lib/prisma/prisma.js";
+import { createServices } from "./lib/services/services.js";
 import { createRepositories } from "./lib/repositories/repositories.js";
 import { createWorkerProcess } from "./lib/worker-process/worker-process.js";
 
@@ -11,7 +12,13 @@ const main = async () => {
     const redis = createRedis(env.REDIS_URL);
     const prisma = createPrisma(env.DATABASE_URL);
     const repositories = createRepositories(prisma);
-    const workerProcess = await createWorkerProcess(redis, repositories);
+    const services = createServices(env);
+
+    const workerProcess = await createWorkerProcess(
+        redis,
+        repositories,
+        services
+    );
 
     await redis.ping();
     await prisma.$connect();

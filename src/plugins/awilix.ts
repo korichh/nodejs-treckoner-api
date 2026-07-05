@@ -56,6 +56,7 @@ export default fp(configureAwilix, {
         FastifyPlugin.Env,
         FastifyPlugin.Jwt,
         FastifyPlugin.Redis,
+        FastifyPlugin.Bullmq,
         FastifyPlugin.Stripe,
         FastifyPlugin.Binance,
     ],

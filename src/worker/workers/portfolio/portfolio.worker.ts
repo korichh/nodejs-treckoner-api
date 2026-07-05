@@ -27,15 +27,10 @@ const registerSchedulers = async (queue: PortfolioQueue) => {
     );
 };
 
-const createProcessor = (repositories: Repositories) => {
-    return async (job: Job) => {
-        if (job.name === PortfolioWorkerJob.PurgeExpiredPortfolios) {
-            await purgePortfoliosJob(
-                repositories.portfolio,
-                repositories.asset
-            );
-        }
-    };
+const createProcessor = (repositories: Repositories) => async (job: Job) => {
+    if (job.name === PortfolioWorkerJob.PurgeExpiredPortfolios) {
+        await purgePortfoliosJob(repositories.portfolio, repositories.asset);
+    }
 };
 
 export const createPortfolioWorker = async (
@@ -54,6 +49,13 @@ export const createPortfolioWorker = async (
             concurrency: 5,
         }
     );
+
+    worker.on("completed", (job) => {
+        logger.info(
+            { jobId: job.id, name: job.name },
+            "Portfolio worker job completed"
+        );
+    });
 
     worker.on("failed", (job, err) => {
         logger.error(
