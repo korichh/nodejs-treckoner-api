@@ -1,9 +1,11 @@
 import { TradeService } from "./trade.service.js";
+import { initSse, writeSse } from "@/lib/sse/sse.js";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import {
     AssetParam,
     CreateTradeBody,
+    ListAssetsQuery,
     ListTradesQuery,
     PortfolioIdParam,
     TradeParam,
@@ -43,7 +45,10 @@ export type TradeHandler = {
     ) => Promise<void>;
 
     listAssets: (
-        request: FastifyRequest<{ Params: PortfolioIdParam }>,
+        request: FastifyRequest<{
+            Params: PortfolioIdParam;
+            Querystring: ListAssetsQuery;
+        }>,
         reply: FastifyReply
     ) => Promise<void>;
 
@@ -54,6 +59,19 @@ export type TradeHandler = {
 
     getTrade: (
         request: FastifyRequest<{ Params: TradeParam }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    listAssetsStream: (
+        request: FastifyRequest<{
+            Params: PortfolioIdParam;
+            Querystring: ListAssetsQuery;
+        }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    getAssetStream: (
+        request: FastifyRequest<{ Params: AssetParam }>,
         reply: FastifyReply
     ) => Promise<void>;
 };
@@ -115,6 +133,7 @@ export const createTradeHandler = (
         const data = await tradeService.listAssets({
             userId: request.userInfo.id,
             portfolioId: request.params.portfolioId,
+            query: request.query,
         });
 
         reply.send(data);
@@ -138,6 +157,34 @@ export const createTradeHandler = (
         });
 
         reply.send(data);
+    },
+
+    listAssetsStream: async (request, reply) => {
+        const { data, unsubscribe } = await tradeService.listAssetsStream({
+            userId: request.userInfo.id,
+            portfolioId: request.params.portfolioId,
+            query: request.query,
+            onUpdate: (updated) => writeSse(reply, "update", updated),
+        });
+
+        initSse(reply);
+        writeSse(reply, "snapshot", data);
+
+        request.raw.on("close", unsubscribe);
+    },
+
+    getAssetStream: async (request, reply) => {
+        const { data, unsubscribe } = await tradeService.getAssetStream({
+            userId: request.userInfo.id,
+            portfolioId: request.params.portfolioId,
+            assetId: request.params.assetId,
+            onUpdate: (updated) => writeSse(reply, "update", updated),
+        });
+
+        initSse(reply);
+        writeSse(reply, "snapshot", data);
+
+        request.raw.on("close", unsubscribe);
     },
 });
 

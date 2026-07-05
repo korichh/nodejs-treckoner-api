@@ -72,7 +72,10 @@ export type TradeRepository = BaseRepository<"trade"> & {
         data: TradeUpdateData
     ) => Promise<TradeSelect>;
 
-    deleteTrade: (tradeId: string, portfolioId: string) => Promise<void>;
+    deleteTrade: (
+        tradeId: string,
+        portfolioId: string
+    ) => Promise<{ assetDeleted: boolean }>;
 };
 
 export const createTradeRepository = (
@@ -214,7 +217,7 @@ export const createTradeRepository = (
         },
 
         deleteTrade: async (tradeId, portfolioId) => {
-            await prisma.$transaction(async (tx) => {
+            return prisma.$transaction(async (tx) => {
                 const trade = await tx.trade.findFirstOrThrow({
                     where: { id: tradeId, portfolioId },
                     select: tradeDeltaSelectFields,
@@ -241,9 +244,13 @@ export const createTradeRepository = (
                     where: { assetId: trade.assetId },
                 });
 
-                if (remainingTrades === 0) {
+                const assetDeleted = remainingTrades === 0;
+
+                if (assetDeleted) {
                     await tx.asset.delete({ where: { id: trade.assetId } });
                 }
+
+                return { assetDeleted };
             });
         },
     };

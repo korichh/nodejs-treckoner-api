@@ -1,21 +1,12 @@
 import fp from "fastify-plugin";
-import { Redis } from "ioredis";
 import { FastifyInstance } from "fastify";
 import { FastifyPlugin } from "@/lib/fastify/fastify.constant.js";
-import { createEmailQueue } from "@/worker/queues/email/email.queue.js";
-import { createPortfolioQueue } from "@/worker/queues/portfolio/portfolio.queue.js";
+import { createQueues, Queues } from "@/worker/lib/queues/queues.js";
 
-const createBullmq = (redis: Redis) => {
-    return {
-        portfolioQueue: createPortfolioQueue(redis),
-        emailQueue: createEmailQueue(redis),
-    };
-};
-
-export type Bullmq = ReturnType<typeof createBullmq>;
+export type Bullmq = Queues;
 
 const configureBullmq = async (fastify: FastifyInstance) => {
-    const bullmq = createBullmq(fastify.redis);
+    const bullmq = createQueues(fastify.redis);
 
     fastify.decorate("bullmq", bullmq);
 

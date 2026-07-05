@@ -3,14 +3,16 @@ import { Prisma } from "@prisma/client";
 import { Binance } from "@/plugins/binance.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { mapBinanceSpotSymbol } from "./binance.mapper.js";
-import {
-    BINANCE_CACHE_PREFIX,
-    BINANCE_CACHE_TTL_SECONDS,
-} from "./binance.const.js";
+import { BinancePriceCacheEntry } from "./binance.types.js";
 import {
     AssetSearchResult,
     assetSearchResultListSchema,
 } from "@/lib/validation/asset/asset.schema.js";
+import {
+    BINANCE_CACHE_PREFIX,
+    BINANCE_CACHE_TTL_SECONDS,
+    BINANCE_PRICE_HASH_KEY,
+} from "./binance.const.js";
 
 export type BinanceService = {
     getExchangeSymbols: () => Promise<AssetSearchResult[]>;
@@ -57,12 +59,41 @@ export const createBinanceService = (
         },
 
         getPrices: async ({ symbols }) => {
+            const map = new Map<string, Prisma.Decimal>();
+
+            if (symbols.length === 0) {
+                return map;
+            }
+
+            const cached = await redis.hmget(
+                BINANCE_PRICE_HASH_KEY,
+                ...symbols
+            );
+
+            const missingSymbols: string[] = [];
+
+            symbols.forEach((symbol, index) => {
+                const raw = cached[index];
+
+                if (!raw) {
+                    missingSymbols.push(symbol);
+
+                    return;
+                }
+
+                const entry: BinancePriceCacheEntry = JSON.parse(raw);
+
+                map.set(symbol, new Prisma.Decimal(entry.price));
+            });
+
+            if (missingSymbols.length === 0) {
+                return map;
+            }
+
             try {
                 const tickers = await binance.spot.getSymbolPriceTicker({
-                    symbols,
+                    symbols: missingSymbols,
                 });
-
-                const map = new Map<string, Prisma.Decimal>();
 
                 if (Array.isArray(tickers)) {
                     for (const ticker of tickers) {
@@ -72,14 +103,25 @@ export const createBinanceService = (
                         );
                     }
                 }
-
-                return map;
             } catch {
-                return new Map();
+                // Cache miss + REST failure: leave those symbols out of the map.
             }
+
+            return map;
         },
 
         getMarketData: async ({ symbol }) => {
+            const cached = await redis.hget(BINANCE_PRICE_HASH_KEY, symbol);
+
+            if (cached) {
+                const entry: BinancePriceCacheEntry = JSON.parse(cached);
+
+                return {
+                    currentPrice: new Prisma.Decimal(entry.price),
+                    price24hChangePercent: entry.priceChangePercent,
+                };
+            }
+
             try {
                 const stats = await binance.spot.get24hrChangeStatistics({
                     symbol,

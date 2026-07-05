@@ -2,11 +2,11 @@ import { Redis } from "ioredis";
 import { Job, Worker } from "bullmq";
 import { EmailWorkerJob } from "./email.types.js";
 import { logger } from "@/worker/lib/logger/logger.js";
+import { Queues } from "@/worker/lib/queues/queues.js";
 import { WorkerQueue } from "@/worker/types/worker.types.js";
 import { Services } from "@/worker/lib/services/services.js";
 import { sendOtpEmailJob } from "./jobs/send-otp-email.job.js";
 import { sendWelcomeEmailJob } from "./jobs/send-welcome-email.job.js";
-import { createEmailQueue } from "@/worker/queues/email/email.queue.js";
 import { sendTrialEndingEmailJob } from "./jobs/send-trial-ending-email.job.js";
 import { sendPaymentFailedEmailJob } from "./jobs/send-payment-failed-email.job.js";
 import { sendResetPasswordEmailJob } from "./jobs/send-reset-password-email.job.js";
@@ -31,9 +31,11 @@ const createProcessor = (services: Services) => async (job: Job) => {
     }
 };
 
-export const createEmailWorker = async (redis: Redis, services: Services) => {
-    const queue = createEmailQueue(redis);
-
+export const createEmailWorker = async (
+    redis: Redis,
+    services: Services,
+    queues: Queues
+) => {
     const worker = new Worker(WorkerQueue.Email, createProcessor(services), {
         connection: redis,
         concurrency: 5,
@@ -53,5 +55,5 @@ export const createEmailWorker = async (redis: Redis, services: Services) => {
         );
     });
 
-    return { queue, worker };
+    return { queue: queues.email, worker };
 };

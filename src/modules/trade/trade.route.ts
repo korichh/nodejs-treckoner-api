@@ -8,6 +8,7 @@ import {
     deleteTradeResponseSchema,
     getAssetResponseSchema,
     getTradeResponseSchema,
+    listAssetsQuerySchema,
     listAssetsResponseSchema,
     listTradesQuerySchema,
     listTradesResponseSchema,
@@ -24,6 +25,8 @@ enum TradeRoutes {
     ByIdTradesByTradeId = "/:portfolioId/trades/:tradeId",
     ByIdAssets = "/:portfolioId/assets",
     ByIdAssetsByAssetId = "/:portfolioId/assets/:assetId",
+    ByIdAssetsStream = "/:portfolioId/assets/stream",
+    ByIdAssetsByAssetIdStream = "/:portfolioId/assets/:assetId/stream",
 }
 
 export const createTradeRoutes = (
@@ -174,6 +177,7 @@ export const createTradeRoutes = (
                 tags: ["asset"],
                 summary: "List assets",
                 params: portfolioIdParamSchema,
+                querystring: listAssetsQuerySchema,
                 response: { 200: listAssetsResponseSchema },
             },
         },
@@ -199,5 +203,46 @@ export const createTradeRoutes = (
             },
         },
         tradeHandler.getAsset
+    );
+
+    fastify.get(
+        TradeRoutes.ByIdAssetsStream,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["asset"],
+                summary: "Stream live asset prices for a portfolio",
+                params: portfolioIdParamSchema,
+                querystring: listAssetsQuerySchema,
+            },
+        },
+        tradeHandler.listAssetsStream
+    );
+
+    fastify.get(
+        TradeRoutes.ByIdAssetsByAssetIdStream,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["asset"],
+                summary: "Stream live price for a single asset",
+                params: assetParamSchema,
+            },
+        },
+        tradeHandler.getAssetStream
     );
 };

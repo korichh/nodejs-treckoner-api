@@ -2,6 +2,10 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import {
+    getCursorParams,
+    getNextCursor,
+} from "@/lib/pagination/cursor.pagination.js";
+import {
     AssetSelect,
     assetSelectFields,
 } from "@/database/repositories/asset/asset.repository.const.js";
@@ -26,8 +30,18 @@ export type PortfolioAssetRepository = BaseRepository<"portfolioAsset"> & {
     ) => Promise<void>;
 
     findAssetsByPortfolio: (
-        portfolioId: string
-    ) => Promise<PortfolioAssetSelect[]>;
+        portfolioId: string,
+        params: {
+            cursor?: string;
+            limit: number;
+            where?: Prisma.PortfolioAssetWhereInput;
+        }
+    ) => Promise<{ items: PortfolioAssetSelect[]; nextCursor: string | null }>;
+
+    countAssetsByPortfolio: (
+        portfolioId: string,
+        where?: Prisma.PortfolioAssetWhereInput
+    ) => Promise<number>;
 
     findAssetById: (
         portfolioId: string,
@@ -73,12 +87,25 @@ export const createPortfolioAssetRepository = (
             });
         },
 
-        findAssetsByPortfolio: (portfolioId) =>
-            prisma.portfolioAsset.findMany({
-                where: { portfolioId },
+        findAssetsByPortfolio: async (
+            portfolioId,
+            { cursor, limit, where = {} }
+        ) => {
+            const rows = await prisma.portfolioAsset.findMany({
+                where: { portfolioId, ...where },
                 select: portfolioAssetSelectFields,
-                orderBy: { asset: { symbol: "asc" } },
-            }),
+                orderBy: [{ asset: { symbol: "asc" } }, { id: "asc" }],
+                ...getCursorParams({ cursor, limit }),
+            });
+
+            return {
+                items: rows.slice(0, limit),
+                nextCursor: getNextCursor(rows, limit),
+            };
+        },
+
+        countAssetsByPortfolio: (portfolioId, where = {}) =>
+            prisma.portfolioAsset.count({ where: { portfolioId, ...where } }),
 
         findAssetById: (portfolioId, assetId) =>
             prisma.portfolioAsset.findUnique({

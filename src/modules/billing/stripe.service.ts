@@ -91,7 +91,7 @@ export const createStripeService = (
             const user = await userRepository.findUserById(userId);
 
             if (user) {
-                await bullmq.emailQueue.addTyped(
+                await bullmq.email.addTyped(
                     EmailWorkerJob.SendSubscriptionStartedEmail,
                     {
                         to: user.email,
@@ -162,7 +162,7 @@ export const createStripeService = (
                 );
 
                 if (user) {
-                    await bullmq.emailQueue.addTyped(
+                    await bullmq.email.addTyped(
                         EmailWorkerJob.SendSubscriptionCancelledEmail,
                         { to: user.email }
                     );
@@ -276,7 +276,7 @@ export const createStripeService = (
             );
 
             if (user) {
-                await bullmq.emailQueue.addTyped(
+                await bullmq.email.addTyped(
                     EmailWorkerJob.SendPaymentFailedEmail,
                     { to: user.email }
                 );
@@ -302,7 +302,7 @@ export const createStripeService = (
             );
 
             if (user) {
-                await bullmq.emailQueue.addTyped(
+                await bullmq.email.addTyped(
                     EmailWorkerJob.SendTrialEndingEmail,
                     { to: user.email }
                 );

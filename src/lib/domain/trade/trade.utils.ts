@@ -98,3 +98,31 @@ export const computeTradeSummary = (
         tradeCount: portfolioAsset.tradeCount,
     };
 };
+
+/**
+ * Re-derives the price-dependent fields of an already-computed summary from a
+ * fresh price, without needing the raw portfolio asset row — holdings/avgEntry
+ * are price-independent, so this is enough to keep a live price stream cheap.
+ */
+export const applyPriceToSummary = (
+    summary: AssetSummary,
+    currentPrice: Prisma.Decimal
+): AssetSummary => {
+    const holdings = new Prisma.Decimal(summary.holdings);
+    const avgEntry = new Prisma.Decimal(summary.avgEntry);
+
+    const marketValue = holdings.gt(0)
+        ? holdings.times(currentPrice).toString()
+        : null;
+
+    const unrealizedPnl = holdings.gt(0)
+        ? holdings.times(currentPrice.minus(avgEntry)).toString()
+        : null;
+
+    return {
+        ...summary,
+        currentPrice: currentPrice.toString(),
+        marketValue,
+        unrealizedPnl,
+    };
+};

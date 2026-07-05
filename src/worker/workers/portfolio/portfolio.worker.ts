@@ -1,17 +1,15 @@
 import { Redis } from "ioredis";
 import { Job, Worker } from "bullmq";
 import { logger } from "@/worker/lib/logger/logger.js";
+import { Queues } from "@/worker/lib/queues/queues.js";
 import { WorkerQueue } from "@/worker/types/worker.types.js";
 import { purgePortfoliosJob } from "./jobs/purge-portfolios.job.js";
 import { Repositories } from "@/worker/lib/repositories/repositories.js";
+import { PortfolioQueue } from "@/worker/queues/portfolio/portfolio.queue.js";
 import {
     PortfolioWorkerJob,
     PortfolioWorkerScheduler,
 } from "./portfolio.types.js";
-import {
-    createPortfolioQueue,
-    PortfolioQueue,
-} from "@/worker/queues/portfolio/portfolio.queue.js";
 
 const registerSchedulers = async (queue: PortfolioQueue) => {
     await queue.upsertJobScheduler(
@@ -27,23 +25,27 @@ const registerSchedulers = async (queue: PortfolioQueue) => {
     );
 };
 
-const createProcessor = (repositories: Repositories) => async (job: Job) => {
-    if (job.name === PortfolioWorkerJob.PurgeExpiredPortfolios) {
-        await purgePortfoliosJob(repositories.portfolio, repositories.asset);
-    }
-};
+const createProcessor =
+    (repositories: Repositories, queues: Queues) => async (job: Job) => {
+        if (job.name === PortfolioWorkerJob.PurgeExpiredPortfolios) {
+            await purgePortfoliosJob(
+                repositories.portfolio,
+                repositories.asset,
+                queues.assetPrice
+            );
+        }
+    };
 
 export const createPortfolioWorker = async (
     redis: Redis,
-    repositories: Repositories
+    repositories: Repositories,
+    queues: Queues
 ) => {
-    const queue = createPortfolioQueue(redis);
-
-    await registerSchedulers(queue);
+    await registerSchedulers(queues.portfolio);
 
     const worker = new Worker(
         WorkerQueue.Portfolio,
-        createProcessor(repositories),
+        createProcessor(repositories, queues),
         {
             connection: redis,
             concurrency: 5,
@@ -64,5 +66,5 @@ export const createPortfolioWorker = async (
         );
     });
 
-    return { queue, worker };
+    return { queue: queues.portfolio, worker };
 };

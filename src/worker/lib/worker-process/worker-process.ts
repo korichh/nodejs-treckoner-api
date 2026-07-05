@@ -1,17 +1,21 @@
 import { Redis } from "ioredis";
+import { Queues } from "../queues/queues.js";
 import { Services } from "../services/services.js";
 import { Repositories } from "../repositories/repositories.js";
 import { createEmailWorker } from "@/worker/workers/email/email.worker.js";
 import { createPortfolioWorker } from "@/worker/workers/portfolio/portfolio.worker.js";
+import { createAssetPriceWorker } from "@/worker/workers/asset-price/asset-price.worker.js";
 
 export const createWorkerProcess = async (
     redis: Redis,
     repositories: Repositories,
-    services: Services
+    services: Services,
+    queues: Queues
 ) => {
     const workers = await Promise.all([
-        createPortfolioWorker(redis, repositories),
-        createEmailWorker(redis, services),
+        createPortfolioWorker(redis, repositories, queues),
+        createEmailWorker(redis, services, queues),
+        createAssetPriceWorker(redis, repositories, queues),
     ]);
 
     return {

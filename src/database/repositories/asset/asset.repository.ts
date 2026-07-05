@@ -13,7 +13,9 @@ export type AssetRepository = BaseRepository<"asset"> & {
         isSpotTradingAllowed: boolean;
     }) => Promise<AssetSelect>;
 
-    pruneOrphanedAssets: () => Promise<number>;
+    pruneOrphanedAssets: () => Promise<string[]>;
+
+    findAllSymbols: () => Promise<string[]>;
 };
 
 export const createAssetRepository = (
@@ -47,11 +49,28 @@ export const createAssetRepository = (
             }),
 
         pruneOrphanedAssets: async () => {
-            const { count } = await prisma.asset.deleteMany({
+            const orphaned = await prisma.asset.findMany({
                 where: { trades: { none: {} } },
+                select: { id: true, symbol: true },
             });
 
-            return count;
+            if (orphaned.length === 0) {
+                return [];
+            }
+
+            await prisma.asset.deleteMany({
+                where: { id: { in: orphaned.map((asset) => asset.id) } },
+            });
+
+            return orphaned.map((asset) => asset.symbol);
+        },
+
+        findAllSymbols: async () => {
+            const assets = await prisma.asset.findMany({
+                select: { symbol: true },
+            });
+
+            return assets.map((asset) => asset.symbol);
         },
     };
 };

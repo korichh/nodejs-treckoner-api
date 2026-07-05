@@ -42,6 +42,14 @@ export const listTradesQuerySchema = z.object({
 
 export type ListTradesQuery = z.infer<typeof listTradesQuerySchema>;
 
+export const listAssetsQuerySchema = z.object({
+    cursor: z.string().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    search: z.string().trim().optional(),
+});
+
+export type ListAssetsQuery = z.infer<typeof listAssetsQuerySchema>;
+
 export const assetUpsertSchema = z.object({
     symbol: z.string().trim().min(1).max(50),
     baseAsset: z.string().trim().min(1).max(20),
@@ -206,7 +214,11 @@ export type AssetSummary = z.infer<typeof assetSummarySchema>;
 
 export const listAssetsResponseSchema = z.object({
     message: z.string(),
-    data: z.array(assetSummarySchema),
+    data: z.object({
+        items: z.array(assetSummarySchema),
+        total: z.number().int(),
+        nextCursor: z.string().nullable(),
+    }),
 });
 
 export type ListAssetsResponse = z.infer<typeof listAssetsResponseSchema>;

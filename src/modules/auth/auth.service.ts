@@ -139,7 +139,7 @@ export const createAuthService = (
 
         const otpCode = await otpService.generateAndStoreOtp(userId);
 
-        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendOtpEmail, {
+        await bullmq.email.addTyped(EmailWorkerJob.SendOtpEmail, {
             to: email,
             otpCode,
         });
@@ -220,7 +220,7 @@ export const createAuthService = (
 
         const otpCode = await otpService.generateAndStoreOtp(user.id);
 
-        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendOtpEmail, {
+        await bullmq.email.addTyped(EmailWorkerJob.SendOtpEmail, {
             to: email,
             otpCode,
         });
@@ -268,7 +268,7 @@ export const createAuthService = (
 
         await tokenRepository.deleteEmailVerificationTokensByUser(user.id);
 
-        await bullmq.emailQueue.addTyped(EmailWorkerJob.SendWelcomeEmail, {
+        await bullmq.email.addTyped(EmailWorkerJob.SendWelcomeEmail, {
             to: user.email,
             firstName: user.firstName,
         });
@@ -409,10 +409,10 @@ export const createAuthService = (
 
         const resetPasswordUrl = `${config.FRONTEND_URL}/reset-password?token=${resetPasswordToken}`;
 
-        await bullmq.emailQueue.addTyped(
-            EmailWorkerJob.SendResetPasswordEmail,
-            { to: email, resetPasswordUrl }
-        );
+        await bullmq.email.addTyped(EmailWorkerJob.SendResetPasswordEmail, {
+            to: email,
+            resetPasswordUrl,
+        });
 
         await tokenRepository.createResetPasswordToken(user.id, {
             token: resetPasswordToken,
@@ -497,7 +497,7 @@ export const createAuthService = (
         });
 
         if (isNew) {
-            await bullmq.emailQueue.addTyped(EmailWorkerJob.SendWelcomeEmail, {
+            await bullmq.email.addTyped(EmailWorkerJob.SendWelcomeEmail, {
                 to: googleData.email,
                 firstName: googleData.given_name ?? "",
             });

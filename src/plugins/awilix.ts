@@ -28,6 +28,7 @@ const configureAwilix = async (fastify: FastifyInstance) => {
         stripe: asValue(fastify.stripe),
         bullmq: asValue(fastify.bullmq),
         binance: asValue(fastify.binance),
+        assetPriceEvents: asValue(fastify.assetPriceEvents),
     });
 
     // Register dependencies from the application: repositories, services, route handlers
@@ -59,5 +60,6 @@ export default fp(configureAwilix, {
         FastifyPlugin.Bullmq,
         FastifyPlugin.Stripe,
         FastifyPlugin.Binance,
+        FastifyPlugin.AssetPriceEvents,
     ],
 });

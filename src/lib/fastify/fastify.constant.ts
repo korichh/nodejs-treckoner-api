@@ -13,4 +13,5 @@ export enum FastifyPlugin {
     Stripe = "stripe",
     Bullmq = "bullmq",
     Binance = "binance",
+    AssetPriceEvents = "assetPriceEvents",
 }

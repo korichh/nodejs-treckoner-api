@@ -1,8 +1,11 @@
 /* eslint-disable no-magic-numbers */
 import { Prisma } from "@prisma/client";
 import { dayjs } from "@/lib/date/date.js";
-import { ListTradesQuery } from "@/lib/validation/trade/trade.schema.js";
 import { PeriodEnum, SortEnum } from "@/lib/validation/shared.schema.js";
+import {
+    ListAssetsQuery,
+    ListTradesQuery,
+} from "@/lib/validation/trade/trade.schema.js";
 
 export const buildTradesOrderBy = (
     sort: ListTradesQuery["sort"]
@@ -50,4 +53,30 @@ export const buildTradesFilter = ({
     }
 
     return filters.length > 0 ? { AND: filters } : {};
+};
+
+export const buildAssetsSearchFilter = (
+    search: string
+): Prisma.PortfolioAssetWhereInput => ({
+    asset: {
+        OR: [
+            { symbol: { contains: search, mode: "insensitive" } },
+            { baseAsset: { contains: search, mode: "insensitive" } },
+        ],
+    },
+});
+
+export const buildAssetsFilter = ({
+    search,
+}: Omit<
+    ListAssetsQuery,
+    "cursor" | "limit"
+>): Prisma.PortfolioAssetWhereInput => {
+    const filters: Prisma.PortfolioAssetWhereInput[] = [];
+
+    if (search) {
+        filters.push(buildAssetsSearchFilter(search));
+    }
+
+    return { AND: filters };
 };
