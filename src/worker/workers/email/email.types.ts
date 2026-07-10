@@ -1,3 +1,5 @@
+import { AlertDirectionEnum } from "@prisma/client";
+
 export enum EmailWorkerJob {
     SendResetPasswordEmail = "send-reset-password-email",
     SendOtpEmail = "send-otp-email",
@@ -6,6 +8,7 @@ export enum EmailWorkerJob {
     SendTrialEndingEmail = "send-trial-ending-email",
     SendPaymentFailedEmail = "send-payment-failed-email",
     SendSubscriptionCancelledEmail = "send-subscription-cancelled-email",
+    SendPriceAlertEmail = "send-price-alert-email",
 }
 
 export type EmailJobPayloads = {
@@ -23,4 +26,12 @@ export type EmailJobPayloads = {
     [EmailWorkerJob.SendTrialEndingEmail]: { to: string };
     [EmailWorkerJob.SendPaymentFailedEmail]: { to: string };
     [EmailWorkerJob.SendSubscriptionCancelledEmail]: { to: string };
+    [EmailWorkerJob.SendPriceAlertEmail]: {
+        to: string;
+        symbol: string;
+        direction: AlertDirectionEnum;
+        targetPrice: string;
+        actualPrice: string;
+        note?: string | null;
+    };
 };

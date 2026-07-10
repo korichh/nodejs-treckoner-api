@@ -15,6 +15,8 @@ import { UserService } from "@/modules/user/user.service.js";
 import { UserHandler } from "@/modules/user/user.handler.js";
 import { AuthService } from "@/modules/auth/auth.service.js";
 import { AuthHandler } from "@/modules/auth/auth.handler.js";
+import { AlertService } from "@/modules/alert/alert.service.js";
+import { AlertHandler } from "@/modules/alert/alert.handler.js";
 import { AssetService } from "@/modules/asset/asset.service.js";
 import { AssetHandler } from "@/modules/asset/asset.handler.js";
 import { TradeService } from "@/modules/trade/trade.service.js";
@@ -36,6 +38,7 @@ import { TokenRepository } from "@/database/repositories/token/token.repository.
 import { UserPreferencesService } from "@/modules/user-preferences/user-preferences.service.js";
 import { UserPreferencesHandler } from "@/modules/user-preferences/user-preferences.handler.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
+import { PriceAlertRepository } from "@/database/repositories/price-alert/price-alert.repository.js";
 import { SubscriptionRepository } from "@/database/repositories/subscription/subscription.repository.js";
 import { OAuthAccountRepository } from "@/database/repositories/oauth-account/oauth-account.repository.js";
 import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
@@ -50,6 +53,11 @@ export type Cradle = {
     binance: Binance;
     assetPriceEvents: AssetPriceEvents;
     config: EnvConfig;
+
+    alertService: AlertService;
+    alertHandler: AlertHandler;
+
+    priceAlertRepository: PriceAlertRepository;
 
     tagRepository: TagRepository;
 

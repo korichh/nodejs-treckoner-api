@@ -7,6 +7,7 @@ import { AssetUpsert } from "@/lib/validation/trade/trade.schema.js";
 import { buildTradesOrderBy } from "@/lib/domain/trade/trade.filter.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
 import { combineDeltas, tradeToDelta } from "@/lib/domain/trade/trade.utils.js";
+import { AssetRepository } from "@/database/repositories/asset/asset.repository.js";
 import {
     getCursorParams,
     getNextCursor,
@@ -80,7 +81,8 @@ export type TradeRepository = BaseRepository<"trade"> & {
 
 export const createTradeRepository = (
     prisma: PrismaClient,
-    portfolioAssetRepository: PortfolioAssetRepository
+    portfolioAssetRepository: PortfolioAssetRepository,
+    assetRepository: AssetRepository
 ): TradeRepository => {
     const repository = generateRepository(prisma, "Trade");
 
@@ -240,15 +242,10 @@ export const createTradeRepository = (
                     trade.assetId
                 );
 
-                const remainingTrades = await tx.trade.count({
-                    where: { assetId: trade.assetId },
-                });
-
-                const assetDeleted = remainingTrades === 0;
-
-                if (assetDeleted) {
-                    await tx.asset.delete({ where: { id: trade.assetId } });
-                }
+                const assetDeleted = await assetRepository.deleteAssetIfUnused(
+                    tx,
+                    trade.assetId
+                );
 
                 return { assetDeleted };
             });

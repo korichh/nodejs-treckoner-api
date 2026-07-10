@@ -5,6 +5,7 @@ import { createRedis } from "./lib/redis/redis.js";
 import { createPrisma } from "./lib/prisma/prisma.js";
 import { createQueues } from "./lib/queues/queues.js";
 import { createServices } from "./lib/services/services.js";
+import { createAlertChecker } from "./lib/alert/alert-checker.js";
 import { createRepositories } from "./lib/repositories/repositories.js";
 import { createWorkerProcess } from "./lib/worker-process/worker-process.js";
 
@@ -23,6 +24,8 @@ const main = async () => {
         queues
     );
 
+    const alertChecker = createAlertChecker(redis, repositories, queues);
+
     await redis.ping();
     await prisma.$connect();
     await workerProcess.wait();
@@ -36,6 +39,7 @@ const main = async () => {
 
         logger.info("worker is closing: %s", signal);
 
+        await alertChecker.close();
         await workerProcess.close();
         await redis.quit();
         await prisma.$disconnect();

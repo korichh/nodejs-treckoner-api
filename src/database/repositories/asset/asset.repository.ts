@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { AssetSelect, assetSelectFields } from "./asset.repository.const.js";
 import { BaseRepository, generateRepository } from "../generate.repository.js";
@@ -16,12 +16,23 @@ export type AssetRepository = BaseRepository<"asset"> & {
     pruneOrphanedAssets: () => Promise<string[]>;
 
     findAllSymbols: () => Promise<string[]>;
+
+    deleteAssetIfUnused: (
+        client: Prisma.TransactionClient,
+        assetId: string
+    ) => Promise<boolean>;
 };
 
 export const createAssetRepository = (
     prisma: PrismaClient
 ): AssetRepository => {
     const repository = generateRepository(prisma, "Asset");
+
+    // Shared by deleteAssetIfUnused and pruneOrphanedAssets: an asset is "in use"
+    // if it has trades or ANY alert record, active or historical.
+    const buildAssetInUseWhere = (): Prisma.AssetWhereInput => ({
+        OR: [{ trades: { some: {} } }, { priceAlerts: { some: {} } }],
+    });
 
     return {
         ...repository,
@@ -50,7 +61,7 @@ export const createAssetRepository = (
 
         pruneOrphanedAssets: async () => {
             const orphaned = await prisma.asset.findMany({
-                where: { trades: { none: {} } },
+                where: { NOT: buildAssetInUseWhere() },
                 select: { id: true, symbol: true },
             });
 
@@ -71,6 +82,20 @@ export const createAssetRepository = (
             });
 
             return assets.map((asset) => asset.symbol);
+        },
+
+        deleteAssetIfUnused: async (client, assetId) => {
+            const stillInUse = await client.asset.count({
+                where: { AND: [{ id: assetId }, buildAssetInUseWhere()] },
+            });
+
+            if (stillInUse > 0) {
+                return false;
+            }
+
+            await client.asset.delete({ where: { id: assetId } });
+
+            return true;
         },
     };
 };

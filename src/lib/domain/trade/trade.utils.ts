@@ -6,7 +6,7 @@ import {
     PortfolioAssetDelta,
 } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.const.js";
 
-const toAssetShape = (asset: AssetSelect) => ({
+export const toAssetShape = (asset: AssetSelect) => ({
     id: asset.id,
     symbol: asset.symbol,
     baseAsset: asset.baseAsset,

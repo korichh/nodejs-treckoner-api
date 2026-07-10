@@ -139,6 +139,7 @@ model Portfolio {
 
   trades           Trade[]
   portfolioAssets  PortfolioAsset[]
+  priceAlerts      PriceAlert[]
   lastActiveInPref UserPreferences[]
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -159,6 +160,7 @@ model Asset {
 
   trades          Trade[]
   portfolioAssets PortfolioAsset[]
+  priceAlerts     PriceAlert[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -250,4 +252,80 @@ model TradeTag {
 
   @@id([tradeId, tagId])
   @@map("trade_tags")
+}
+
+enum AlertDirectionEnum {
+  Above @map("above")
+  Below @map("below")
+
+  @@map("alert_direction_enum")
+}
+
+// How targetValue is interpreted at creation time. Percent-based modes are
+// resolved once into an absolute targetPrice, since "10% from current" means
+// relative to the price *at creation*, not a moving target on every tick.
+enum AlertTargetModeEnum {
+  Absolute            @map("absolute")
+  PercentFromCurrent  @map("percent_from_current")
+  PercentFromAvgEntry @map("percent_from_avg_entry")
+
+  @@map("alert_target_mode_enum")
+}
+
+enum AlertStatusEnum {
+  Active    @map("active")
+  Triggered @map("triggered")
+  Cancelled @map("cancelled")
+
+  @@map("alert_status_enum")
+}
+
+// Telegram is a real value here (and accepted by the domain model) even
+// though delivery isn't implemented yet - the API schema layer is what
+// currently restricts requests to Email only.
+enum AlertChannelEnum {
+  Email    @map("email")
+  Telegram @map("telegram")
+
+  @@map("alert_channel_enum")
+}
+
+model PriceAlert {
+  id String @id @default(uuid()) @db.Uuid
+
+  // Denormalized from asset.symbol so the worker's tick handler can look up
+  // active alerts by symbol directly, without joining through Asset on
+  // every price tick.
+  symbol String
+
+  direction   AlertDirectionEnum
+  targetMode  AlertTargetModeEnum @map("target_mode")
+  targetValue Decimal             @map("target_value") @db.Decimal(24, 8)
+  targetPrice Decimal             @map("target_price") @db.Decimal(24, 8)
+
+  note     String?
+  repeat   Boolean            @default(false)
+  channels AlertChannelEnum[]
+
+  status      AlertStatusEnum @default(Active)
+  triggeredAt DateTime?       @map("triggered_at")
+  actualPrice Decimal?        @map("actual_price") @db.Decimal(24, 8)
+
+  // Hysteresis flag for repeat alerts: true means "eligible to fire on the
+  // next qualifying tick". Firing sets it false; it flips back to true only
+  // once price crosses back over to the other side of targetPrice
+  armed Boolean @default(true)
+
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  assetId String @map("asset_id") @db.Uuid
+  asset   Asset  @relation(fields: [assetId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([symbol, status])
+  @@index([portfolioId])
+  @@map("price_alerts")
 }

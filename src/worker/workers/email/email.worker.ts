@@ -7,6 +7,7 @@ import { WorkerQueue } from "@/worker/types/worker.types.js";
 import { Services } from "@/worker/lib/services/services.js";
 import { sendOtpEmailJob } from "./jobs/send-otp-email.job.js";
 import { sendWelcomeEmailJob } from "./jobs/send-welcome-email.job.js";
+import { sendPriceAlertEmailJob } from "./jobs/send-price-alert-email.job.js";
 import { sendTrialEndingEmailJob } from "./jobs/send-trial-ending-email.job.js";
 import { sendPaymentFailedEmailJob } from "./jobs/send-payment-failed-email.job.js";
 import { sendResetPasswordEmailJob } from "./jobs/send-reset-password-email.job.js";
@@ -28,6 +29,8 @@ const createProcessor = (services: Services) => async (job: Job) => {
         await sendPaymentFailedEmailJob(job.data, services.email);
     } else if (job.name === EmailWorkerJob.SendSubscriptionCancelledEmail) {
         await sendSubscriptionCancelledEmailJob(job.data, services.email);
+    } else if (job.name === EmailWorkerJob.SendPriceAlertEmail) {
+        await sendPriceAlertEmailJob(job.data, services.email);
     }
 };
 

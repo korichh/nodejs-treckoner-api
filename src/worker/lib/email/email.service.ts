@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { AlertDirectionEnum } from "@prisma/client";
 import { WorkerEnvConfig } from "@/worker/lib/env/env.js";
 
 export type EmailService = {
@@ -25,6 +26,15 @@ export type EmailService = {
     sendPaymentFailedEmail: (args: { to: string }) => Promise<void>;
 
     sendSubscriptionCancelledEmail: (args: { to: string }) => Promise<void>;
+
+    sendPriceAlertEmail: (args: {
+        to: string;
+        symbol: string;
+        direction: AlertDirectionEnum;
+        targetPrice: string;
+        actualPrice: string;
+        note?: string | null;
+    }) => Promise<void>;
 };
 
 export const createEmailService = (config: WorkerEnvConfig): EmailService => {
@@ -99,6 +109,25 @@ export const createEmailService = (config: WorkerEnvConfig): EmailService => {
                 to,
                 subject: "Your subscription has been cancelled",
                 text: "Your subscription has been cancelled. You'll keep access until the end of your current billing period.",
+            });
+        },
+
+        sendPriceAlertEmail: async ({
+            to,
+            symbol,
+            direction,
+            targetPrice,
+            actualPrice,
+            note,
+        }) => {
+            const directionText =
+                direction === AlertDirectionEnum.Above ? "above" : "below";
+
+            await transporter.sendMail({
+                from: config.SMTP_USER,
+                to,
+                subject: `Price alert: ${symbol} is ${directionText} ${targetPrice}`,
+                text: `${symbol} just crossed ${directionText} your target of ${targetPrice}. Current price: ${actualPrice}.${note ? `\n\nNote: ${note}` : ""}`,
             });
         },
     };

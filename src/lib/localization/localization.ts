@@ -77,6 +77,18 @@ export const localization = {
         notFound: "Asset not found",
         search: "Asset search results",
     },
+    alert: {
+        list: "Alerts retrieved",
+        create: "Alert created",
+        cancel: "Alert cancelled",
+        notFound: "Alert not found",
+        priceUnavailable: "Current price is unavailable for this asset",
+        filters: "Alert filters retrieved",
+        update: "Alert updated",
+        delete: "Alert deleted",
+        onlyActiveCancellable: "Only active alerts can be cancelled",
+        cannotDeleteActive: "Cancel this alert before deleting it",
+    },
     tag: {
         list: "Tags retrieved",
         create: "Tag created",
