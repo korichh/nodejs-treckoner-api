@@ -29,6 +29,7 @@ const configureAwilix = async (fastify: FastifyInstance) => {
         bullmq: asValue(fastify.bullmq),
         binance: asValue(fastify.binance),
         assetPriceEvents: asValue(fastify.assetPriceEvents),
+        alertStatusEvents: asValue(fastify.alertStatusEvents),
     });
 
     // Register dependencies from the application: repositories, services, route handlers

@@ -35,6 +35,7 @@ export type PriceAlertRepository = BaseRepository<"priceAlert"> & {
             note?: string | null;
             repeat: boolean;
             channels: AlertChannelEnum[];
+            armed: boolean;
         }
     ) => Promise<PriceAlertSelect>;
 
@@ -87,6 +88,7 @@ export type PriceAlertRepository = BaseRepository<"priceAlert"> & {
             note?: string | null;
             repeat: boolean;
             channels: AlertChannelEnum[];
+            armed: boolean;
         }
     ) => Promise<PriceAlertSelect>;
 
@@ -119,6 +121,7 @@ export const createPriceAlertRepository = (
                     note: data.note ?? null,
                     repeat: data.repeat,
                     channels: data.channels,
+                    armed: data.armed,
                 },
                 select: priceAlertSelectFields,
             }),
@@ -212,7 +215,7 @@ export const createPriceAlertRepository = (
             return rows.map((r) => r.asset);
         },
 
-        // Editing always resets the alert to a fresh, armed, Active watch -
+        // Editing always resets the alert to a fresh, Active watch -
         // this is also how a Cancelled/Triggered alert gets reactivated.
         updateAlert: (alertId, data) =>
             prisma.priceAlert.update({
@@ -226,7 +229,7 @@ export const createPriceAlertRepository = (
                     repeat: data.repeat,
                     channels: data.channels,
                     status: AlertStatusEnum.Active,
-                    armed: true,
+                    armed: data.armed,
                     triggeredAt: null,
                     actualPrice: null,
                 },

@@ -24,6 +24,7 @@ import { TradeHandler } from "@/modules/trade/trade.handler.js";
 import { BinanceService } from "@/lib/binance/binance.service.js";
 import { AssetPriceEvents } from "@/plugins/asset-price-events.js";
 import { StripeService } from "@/modules/billing/stripe.service.js";
+import { AlertStatusEvents } from "@/plugins/alert-status-events.js";
 import { BillingService } from "@/modules/billing/billing.service.js";
 import { BillingHandler } from "@/modules/billing/billing.handler.js";
 import { PortfolioService } from "@/modules/portfolio/portfolio.service.js";
@@ -52,6 +53,7 @@ export type Cradle = {
     bullmq: Bullmq;
     binance: Binance;
     assetPriceEvents: AssetPriceEvents;
+    alertStatusEvents: AlertStatusEvents;
     config: EnvConfig;
 
     alertService: AlertService;

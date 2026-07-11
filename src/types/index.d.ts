@@ -10,6 +10,7 @@ import type { MainClient, USDMClient } from "binance";
 import { UserInfo } from "@/lib/domain/auth/user-info.types.ts";
 import { PaymentPlanEnum, PlatformRoleEnum } from "@prisma/client";
 import { AssetPriceEvents } from "@/plugins/asset-price-events.ts";
+import { AlertStatusEvents } from "@/plugins/alert-status-events.ts";
 
 declare module "fastify" {
     export interface FastifyInstance {
@@ -20,6 +21,7 @@ declare module "fastify" {
         bullmq: Bullmq;
         binance: { spot: MainClient; futures: USDMClient };
         assetPriceEvents: AssetPriceEvents;
+        alertStatusEvents: AlertStatusEvents;
         di: AwilixContainer<Cradle>;
 
         authenticate: <T extends RouteGenericInterface>(

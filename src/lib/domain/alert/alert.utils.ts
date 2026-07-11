@@ -36,6 +36,15 @@ export const resolveTargetPrice = (
         : base.minus(offset);
 };
 
+export const hasCrossedTarget = (
+    direction: AlertDirectionEnum,
+    targetPrice: Prisma.Decimal,
+    currentPrice: Prisma.Decimal
+): boolean =>
+    direction === AlertDirectionEnum.Above
+        ? currentPrice.gte(targetPrice)
+        : currentPrice.lte(targetPrice);
+
 // Distance remaining to the target, in the direction that matters: positive
 // while not yet crossed, negative/zero once price has crossed past target.
 // Plain targetPrice-minus-currentPrice would flip sign depending on

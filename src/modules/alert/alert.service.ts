@@ -3,6 +3,7 @@ import { BadRequestError } from "@/lib/errors/errors.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
 import { BinanceService } from "@/lib/binance/binance.service.js";
 import { localization } from "@/lib/localization/localization.js";
+import { AlertStatusEvents } from "@/plugins/alert-status-events.js";
 import { mapAlertToSummary } from "@/lib/domain/alert/alert.mapper.js";
 import { buildAlertsFilter } from "@/lib/domain/alert/alert.filter.js";
 import { AssetRepository } from "@/database/repositories/asset/asset.repository.js";
@@ -13,10 +14,6 @@ import {
 } from "@/plugins/asset-price-events.js";
 import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio.repository.js";
 import { PriceAlertRepository } from "@/database/repositories/price-alert/price-alert.repository.js";
-import {
-    applyPriceToAlertSummary,
-    resolveTargetPrice,
-} from "@/lib/domain/alert/alert.utils.js";
 import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
 import {
     AlertDirectionEnum,
@@ -24,6 +21,11 @@ import {
     AlertTargetModeEnum,
     Prisma,
 } from "@prisma/client";
+import {
+    applyPriceToAlertSummary,
+    hasCrossedTarget,
+    resolveTargetPrice,
+} from "@/lib/domain/alert/alert.utils.js";
 import {
     AlertFiltersResponse,
     AlertSummary,
@@ -89,7 +91,8 @@ export const createAlertService = (
     assetRepository: AssetRepository,
     binanceService: BinanceService,
     bullmq: Bullmq,
-    assetPriceEvents: AssetPriceEvents
+    assetPriceEvents: AssetPriceEvents,
+    alertStatusEvents: AlertStatusEvents
 ): AlertService => {
     const fetchAlertsSummary = async (
         portfolioId: string,
@@ -201,6 +204,16 @@ export const createAlertService = (
                 targetValue
             );
 
+            const crossed = hasCrossedTarget(
+                input.direction,
+                targetPrice,
+                currentPrice
+            );
+
+            if (crossed && !input.repeat) {
+                throw BadRequestError(localization.alert.alreadyCrossed);
+            }
+
             const alert = await priceAlertRepository.createAlert(
                 portfolioId,
                 asset.id,
@@ -213,6 +226,7 @@ export const createAlertService = (
                     note: input.note,
                     repeat: input.repeat,
                     channels: input.channels,
+                    armed: !crossed,
                 }
             );
 
@@ -310,6 +324,16 @@ export const createAlertService = (
                 targetValue
             );
 
+            const crossed = hasCrossedTarget(
+                input.direction,
+                targetPrice,
+                currentPrice
+            );
+
+            if (crossed && !input.repeat) {
+                throw BadRequestError(localization.alert.alreadyCrossed);
+            }
+
             const updated = await priceAlertRepository.updateAlert(alertId, {
                 direction: input.direction,
                 targetMode: input.targetMode,
@@ -318,6 +342,7 @@ export const createAlertService = (
                 note: input.note,
                 repeat: input.repeat,
                 channels: input.channels,
+                armed: !crossed,
             });
 
             // Guarantees the worker is subscribed - matters when reactivating
@@ -371,16 +396,59 @@ export const createAlertService = (
 
             const data = await fetchAlertsSummary(portfolioId, query);
 
-            const unsubscribes = data.items.map((alertSummary) =>
-                subscribeToPrice(alertSummary.asset.symbol, (entry) => {
-                    onUpdate(
-                        applyPriceToAlertSummary(
-                            alertSummary,
+            const unsubscribes = data.items.map((alertSummary) => {
+                let currentSummary = alertSummary;
+
+                const unsubscribePrice = subscribeToPrice(
+                    currentSummary.asset.symbol,
+                    (entry) => {
+                        currentSummary = applyPriceToAlertSummary(
+                            currentSummary,
                             new Prisma.Decimal(entry.price)
-                        )
+                        );
+
+                        onUpdate(currentSummary);
+                    }
+                );
+
+                // The worker publishes here the moment it actually flips this
+                // alert's status (trigger/rearm) - refetch and push right
+                // away instead of waiting for/inferring it from a price tick.
+                const onStatusChanged = (): void => {
+                    void (async () => {
+                        try {
+                            const row =
+                                await priceAlertRepository.findAlertByIdOrFail(
+                                    alertSummary.id,
+                                    portfolioId
+                                );
+
+                            const price =
+                                currentSummary.currentPrice === null
+                                    ? null
+                                    : new Prisma.Decimal(
+                                        currentSummary.currentPrice
+                                    );
+
+                            currentSummary = mapAlertToSummary(row, price);
+                            onUpdate(currentSummary);
+                        } catch {
+                            // Alert was deleted since the event fired - nothing to push.
+                        }
+                    })();
+                };
+
+                alertStatusEvents.subscribe(alertSummary.id, onStatusChanged);
+
+                return () => {
+                    unsubscribePrice();
+
+                    alertStatusEvents.unsubscribe(
+                        alertSummary.id,
+                        onStatusChanged
                     );
-                })
-            );
+                };
+            });
 
             return {
                 message: localization.alert.list,

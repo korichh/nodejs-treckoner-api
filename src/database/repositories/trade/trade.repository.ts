@@ -193,7 +193,7 @@ export const createTradeRepository = (
                     where: { id: tradeId, portfolioId },
                     data: {
                         ...restData,
-                        ...(tagIds?.length && {
+                        ...(tagIds !== undefined && {
                             tags: {
                                 deleteMany: {},
                                 create: tagIds.map((tagId) => ({ tagId })),

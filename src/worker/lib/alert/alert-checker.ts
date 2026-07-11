@@ -6,6 +6,7 @@ import { EmailWorkerJob } from "@/worker/workers/email/email.types.js";
 import { Repositories } from "@/worker/lib/repositories/repositories.js";
 import { AlertChannelEnum, AlertStatusEnum, Prisma } from "@prisma/client";
 import { BinancePriceCacheEntry } from "@/worker/lib/binance/binance.types.js";
+import { ALERT_STATUS_CHANGED_CHANNEL } from "@/worker/lib/alert/alert.const.js";
 import { AssetPriceWorkerJob } from "@/worker/workers/asset-price/asset-price.types.js";
 import { PriceAlertSelect } from "@/database/repositories/price-alert/price-alert.repository.const.js";
 import {
@@ -23,12 +24,20 @@ export const createAlertChecker = (
 ) => {
     const subscriber = redis.duplicate();
 
+    const publishStatusChanged = async (alertId: string) => {
+        await redis.publish(
+            ALERT_STATUS_CHANGED_CHANNEL,
+            JSON.stringify({ alertId })
+        );
+    };
+
     const rearmIfCrossedBack = async (
         alert: PriceAlertSelect,
         crossed: boolean
     ) => {
         if (!crossed && !alert.armed && alert.repeat) {
             await repositories.priceAlert.rearm(alert.id);
+            await publishStatusChanged(alert.id);
         }
     };
 
@@ -78,6 +87,7 @@ export const createAlertChecker = (
             });
         }
 
+        await publishStatusChanged(alert.id);
         await notifyEmail(alert, currentPrice.toString());
     };
 

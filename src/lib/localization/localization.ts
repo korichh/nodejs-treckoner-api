@@ -88,6 +88,7 @@ export const localization = {
         delete: "Alert deleted",
         onlyActiveCancellable: "Only active alerts can be cancelled",
         cannotDeleteActive: "Cancel this alert before deleting it",
+        alreadyCrossed: "Target price is already crossed by the current price",
     },
     tag: {
         list: "Tags retrieved",
