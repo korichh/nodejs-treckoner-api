@@ -6,6 +6,8 @@ import {
     createPortfolioBodySchema,
     createPortfolioResponseSchema,
     deletePortfolioResponseSchema,
+    getDashboardSummaryResponseSchema,
+    getPortfolioOverviewResponseSchema,
     getPortfolioResponseSchema,
     getSelectedPortfolioResponseSchema,
     listDeletedPortfoliosQuerySchema,
@@ -26,6 +28,10 @@ enum PortfolioRoutes {
     ById = "/:id",
     Select = "/:id/select",
     Restore = "/:id/restore",
+    DashboardSummary = "/dashboard-summary",
+    DashboardSummaryStream = "/dashboard-summary/stream",
+    Overview = "/:id/overview",
+    OverviewStream = "/:id/overview/stream",
 }
 
 export const createPortfolioRoutes = (
@@ -239,5 +245,85 @@ export const createPortfolioRoutes = (
             },
         },
         portfolioHandler.restorePortfolio
+    );
+
+    fastify.get(
+        PortfolioRoutes.DashboardSummary,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["portfolio"],
+                summary: "Get dashboard summary across all portfolios",
+                response: { 200: getDashboardSummaryResponseSchema },
+            },
+        },
+        portfolioHandler.getDashboardSummary
+    );
+
+    fastify.get(
+        PortfolioRoutes.DashboardSummaryStream,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["portfolio"],
+                summary: "Stream live dashboard summary across all portfolios",
+            },
+        },
+        portfolioHandler.getDashboardSummaryStream
+    );
+
+    fastify.get(
+        PortfolioRoutes.Overview,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["portfolio"],
+                summary: "Get value totals for a single portfolio",
+                params: portfolioParamSchema,
+                response: { 200: getPortfolioOverviewResponseSchema },
+            },
+        },
+        portfolioHandler.getPortfolioOverview
+    );
+
+    fastify.get(
+        PortfolioRoutes.OverviewStream,
+        {
+            preHandler: [
+                fastify.authenticate,
+                fastify.checkAccess,
+                fastify.checkPermission({
+                    role: PlatformRoleEnum.User,
+                    plan: PaymentPlanEnum.Free,
+                }),
+            ],
+            schema: {
+                tags: ["portfolio"],
+                summary: "Stream live value totals for a single portfolio",
+                params: portfolioParamSchema,
+            },
+        },
+        portfolioHandler.getPortfolioOverviewStream
     );
 };

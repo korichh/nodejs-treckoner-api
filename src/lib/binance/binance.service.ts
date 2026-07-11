@@ -21,6 +21,10 @@ export type BinanceService = {
         symbols: string[];
     }) => Promise<Map<string, Prisma.Decimal>>;
 
+    getPriceEntries: (args: {
+        symbols: string[];
+    }) => Promise<Map<string, BinancePriceCacheEntry>>;
+
     getMarketData: (args: { symbol: string }) => Promise<{
         currentPrice: Prisma.Decimal | null;
         price24hChangePercent: string | null;
@@ -106,6 +110,31 @@ export const createBinanceService = (
             } catch {
                 // Cache miss + REST failure: leave those symbols out of the map.
             }
+
+            return map;
+        },
+
+        getPriceEntries: async ({ symbols }) => {
+            const map = new Map<string, BinancePriceCacheEntry>();
+
+            if (symbols.length === 0) {
+                return map;
+            }
+
+            const cached = await redis.hmget(
+                BINANCE_PRICE_HASH_KEY,
+                ...symbols
+            );
+
+            symbols.forEach((symbol, index) => {
+                const raw = cached[index];
+
+                if (!raw) {
+                    return;
+                }
+
+                map.set(symbol, JSON.parse(raw));
+            });
 
             return map;
         },

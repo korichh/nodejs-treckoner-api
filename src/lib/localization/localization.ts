@@ -61,6 +61,8 @@ export const localization = {
         getSelected: "Selected portfolio retrieved",
         select: "Portfolio selected",
         restore: "Portfolio restored",
+        dashboardSummary: "Dashboard summary retrieved",
+        overview: "Portfolio overview retrieved",
     },
     trade: {
         list: "Trades retrieved",

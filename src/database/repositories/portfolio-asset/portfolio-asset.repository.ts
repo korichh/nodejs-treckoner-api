@@ -49,6 +49,14 @@ export type PortfolioAssetRepository = BaseRepository<"portfolioAsset"> & {
     ) => Promise<PortfolioAssetSelect | null>;
 
     findDistinctByPortfolio: (portfolioId: string) => Promise<AssetSelect[]>;
+
+    /**
+     * All asset rows across a set of portfolios, unpaginated - for dashboard
+     * aggregation across multiple portfolios at once.
+     */
+    findAssetsByPortfolios: (
+        portfolioIds: string[]
+    ) => Promise<PortfolioAssetSelect[]>;
 };
 
 export const createPortfolioAssetRepository = (
@@ -122,6 +130,12 @@ export const createPortfolioAssetRepository = (
 
             return rows.map((r) => r.asset);
         },
+
+        findAssetsByPortfolios: (portfolioIds) =>
+            prisma.portfolioAsset.findMany({
+                where: { portfolioId: { in: portfolioIds } },
+                select: portfolioAssetSelectFields,
+            }),
     };
 };
 

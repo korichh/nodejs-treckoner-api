@@ -1,3 +1,4 @@
+import { initSse, writeSse } from "@/lib/sse/sse.js";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { PortfolioService } from "./portfolio.service.js";
 import { addDIResolverName } from "@/lib/awilix/awilix.js";
@@ -59,6 +60,26 @@ export type PortfolioHandler = {
     ) => Promise<void>;
 
     selectPortfolio: (
+        request: FastifyRequest<{ Params: PortfolioParam }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    getDashboardSummary: (
+        request: FastifyRequest,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    getDashboardSummaryStream: (
+        request: FastifyRequest,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    getPortfolioOverview: (
+        request: FastifyRequest<{ Params: PortfolioParam }>,
+        reply: FastifyReply
+    ) => Promise<void>;
+
+    getPortfolioOverviewStream: (
         request: FastifyRequest<{ Params: PortfolioParam }>,
         reply: FastifyReply
     ) => Promise<void>;
@@ -154,6 +175,50 @@ export const createPortfolioHandler = (
         });
 
         reply.send(data);
+    },
+
+    getDashboardSummary: async (request, reply) => {
+        const data = await portfolioService.getDashboardSummary({
+            userId: request.userInfo.id,
+        });
+
+        reply.send(data);
+    },
+
+    getDashboardSummaryStream: async (request, reply) => {
+        const { data, unsubscribe } =
+            await portfolioService.getDashboardSummaryStream({
+                userId: request.userInfo.id,
+                onUpdate: (updated) => writeSse(reply, "update", updated),
+            });
+
+        initSse(reply);
+        writeSse(reply, "snapshot", data);
+
+        request.raw.on("close", unsubscribe);
+    },
+
+    getPortfolioOverview: async (request, reply) => {
+        const data = await portfolioService.getPortfolioOverview({
+            userId: request.userInfo.id,
+            portfolioId: request.params.id,
+        });
+
+        reply.send(data);
+    },
+
+    getPortfolioOverviewStream: async (request, reply) => {
+        const { data, unsubscribe } =
+            await portfolioService.getPortfolioOverviewStream({
+                userId: request.userInfo.id,
+                portfolioId: request.params.id,
+                onUpdate: (updated) => writeSse(reply, "update", updated),
+            });
+
+        initSse(reply);
+        writeSse(reply, "snapshot", data);
+
+        request.raw.on("close", unsubscribe);
     },
 });
 

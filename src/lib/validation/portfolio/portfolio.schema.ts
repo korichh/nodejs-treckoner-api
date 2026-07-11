@@ -152,3 +152,52 @@ export const restorePortfolioResponseSchema = z.object({
 export type RestorePortfolioResponse = z.infer<
     typeof restorePortfolioResponseSchema
 >;
+
+export const dashboardPortfolioItemSchema = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    totalValue: z.string(),
+    unrealizedPnl: z.string(),
+});
+
+export type DashboardPortfolioItem = z.infer<
+    typeof dashboardPortfolioItemSchema
+>;
+
+// The value totals for one portfolio, or summed across many - same shape
+// either way, so both the single-portfolio overview and the multi-portfolio
+// dashboard share it.
+export const portfolioValueSummarySchema = z.object({
+    totalValue: z.string(),
+    totalValueChangeToday: z.string(),
+    unrealizedPnl: z.string(),
+    unrealizedPnlPercent: z.string().nullable(),
+    realizedPnl: z.string(),
+});
+
+export type PortfolioValueSummary = z.infer<typeof portfolioValueSummarySchema>;
+
+export const getPortfolioOverviewResponseSchema = z.object({
+    message: z.string(),
+    data: portfolioValueSummarySchema,
+});
+
+export type GetPortfolioOverviewResponse = z.infer<
+    typeof getPortfolioOverviewResponseSchema
+>;
+
+export const dashboardSummarySchema = portfolioValueSummarySchema.extend({
+    portfolioCount: z.number().int(),
+    latestPortfolios: z.array(dashboardPortfolioItemSchema),
+});
+
+export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;
+
+export const getDashboardSummaryResponseSchema = z.object({
+    message: z.string(),
+    data: dashboardSummarySchema,
+});
+
+export type GetDashboardSummaryResponse = z.infer<
+    typeof getDashboardSummaryResponseSchema
+>;

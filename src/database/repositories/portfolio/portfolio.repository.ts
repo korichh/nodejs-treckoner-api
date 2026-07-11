@@ -90,6 +90,13 @@ export type PortfolioRepository = BaseRepository<"portfolio"> & {
     findOwnerContact: (
         portfolioId: string
     ) => Promise<{ email: string; telegramChatId: string | null } | null>;
+
+    /**
+     * All active portfolios for a user, unpaginated - dashboard aggregation
+     * needs every portfolio to compute totals across. Newest first, so
+     * callers can slice() for "latest N".
+     */
+    findAllActiveByUser: (userId: string) => Promise<PortfolioSelect[]>;
 };
 
 export const createPortfolioRepository = (
@@ -268,6 +275,13 @@ export const createPortfolioRepository = (
                     portfolio.user.preferences?.telegramChatId ?? null,
             };
         },
+
+        findAllActiveByUser: (userId) =>
+            prisma.portfolio.findMany({
+                where: { userId, deletedAt: null },
+                select: portfolioSelectFields,
+                orderBy: { createdAt: "desc" },
+            }),
     };
 };
 

@@ -1,1 +1,3 @@
 export const PORTFOLIO_SOFT_DELETE_GRACE_DAYS = 7;
+
+export const LATEST_PORTFOLIOS_LIMIT = 2;
