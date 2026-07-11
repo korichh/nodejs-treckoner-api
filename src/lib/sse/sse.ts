@@ -1,6 +1,14 @@
 import { FastifyReply } from "fastify";
 
-export const initSse = (reply: FastifyReply): void => {
+const SSE_HEARTBEAT_INTERVAL_MS = 20_000;
+
+// Comment lines (":...") are valid SSE and ignored by any spec-compliant
+// parser - purely to keep the connection alive. Without this, a quiet
+// symbol (no price movement, nothing else to push) can sit idle long enough
+// for a reverse proxy/load balancer to time it out, and a client that
+// disconnects ungracefully (sleep, network loss) never triggers a write
+// error that would let the server notice and clean up.
+export const initSse = (reply: FastifyReply): (() => void) => {
     reply.hijack();
 
     // hijack() skips Fastify's onSend hooks, so @fastify/cors never runs for
@@ -17,6 +25,12 @@ export const initSse = (reply: FastifyReply): void => {
             Vary: "Origin",
         }),
     });
+
+    const heartbeat = setInterval(() => {
+        reply.raw.write(": ping\n\n");
+    }, SSE_HEARTBEAT_INTERVAL_MS);
+
+    return () => clearInterval(heartbeat);
 };
 
 export const writeSse = (

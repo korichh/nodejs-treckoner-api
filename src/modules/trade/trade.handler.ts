@@ -167,10 +167,13 @@ export const createTradeHandler = (
             onUpdate: (updated) => writeSse(reply, "update", updated),
         });
 
-        initSse(reply);
+        const stopHeartbeat = initSse(reply);
         writeSse(reply, "snapshot", data);
 
-        request.raw.on("close", unsubscribe);
+        request.raw.on("close", () => {
+            stopHeartbeat();
+            unsubscribe();
+        });
     },
 
     getAssetStream: async (request, reply) => {
@@ -181,10 +184,13 @@ export const createTradeHandler = (
             onUpdate: (updated) => writeSse(reply, "update", updated),
         });
 
-        initSse(reply);
+        const stopHeartbeat = initSse(reply);
         writeSse(reply, "snapshot", data);
 
-        request.raw.on("close", unsubscribe);
+        request.raw.on("close", () => {
+            stopHeartbeat();
+            unsubscribe();
+        });
     },
 });
 

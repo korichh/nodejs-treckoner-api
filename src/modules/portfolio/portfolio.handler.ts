@@ -192,10 +192,13 @@ export const createPortfolioHandler = (
                 onUpdate: (updated) => writeSse(reply, "update", updated),
             });
 
-        initSse(reply);
+        const stopHeartbeat = initSse(reply);
         writeSse(reply, "snapshot", data);
 
-        request.raw.on("close", unsubscribe);
+        request.raw.on("close", () => {
+            stopHeartbeat();
+            unsubscribe();
+        });
     },
 
     getPortfolioOverview: async (request, reply) => {
@@ -215,10 +218,13 @@ export const createPortfolioHandler = (
                 onUpdate: (updated) => writeSse(reply, "update", updated),
             });
 
-        initSse(reply);
+        const stopHeartbeat = initSse(reply);
         writeSse(reply, "snapshot", data);
 
-        request.raw.on("close", unsubscribe);
+        request.raw.on("close", () => {
+            stopHeartbeat();
+            unsubscribe();
+        });
     },
 });
 

@@ -3,6 +3,7 @@ import { BinanceService } from "@/lib/binance/binance.service.js";
 import { localization } from "@/lib/localization/localization.js";
 import { NotFoundError, BadRequestError } from "@/lib/errors/errors.js";
 import { buildPortfoliosFilter } from "@/lib/domain/portfolio/portfolio.filter.js";
+import { LATEST_PORTFOLIOS_LIMIT } from "@/lib/domain/portfolio/portfolio.const.js";
 import {
     AssetPriceEvents,
     AssetPriceListener,
@@ -12,6 +13,7 @@ import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asse
 import {
     buildDashboardSummary,
     computePortfolioTotals,
+    createPortfolioValueTracker,
 } from "@/lib/domain/portfolio/portfolio.utils.js";
 import {
     ClearSelectedPortfolioResponse,
@@ -337,31 +339,60 @@ export const createPortfolioService = (
                 ...new Set(assetRows.map((row) => row.asset.symbol)),
             ];
 
-            // Mutable so a tick only patches the symbol that changed - the full
-            // aggregation is then cheap in-memory work, no re-fetch needed.
-            const livePriceEntries = new Map(priceEntries);
+            // One tracker for the overall totals, plus one per portfolio
+            // shown in latestPortfolios - each applyTick() only touches the
+            // rows for the symbol that ticked, so a busy symbol doesn't
+            // force a full re-sum of every held asset on every update.
+            const globalTracker = createPortfolioValueTracker(
+                assetRows,
+                priceEntries
+            );
+
+            const latestPortfolioTrackers = portfolios
+                .slice(0, LATEST_PORTFOLIOS_LIMIT)
+                .map((portfolio) => ({
+                    id: portfolio.id,
+                    name: portfolio.name,
+                    tracker: createPortfolioValueTracker(
+                        assetRows.filter(
+                            (row) => row.portfolioId === portfolio.id
+                        ),
+                        priceEntries
+                    ),
+                }));
+
+            const buildSummary = (): DashboardSummary => ({
+                ...globalTracker.getSummary(),
+                portfolioCount: portfolios.length,
+                latestPortfolios: latestPortfolioTrackers.map(
+                    ({ id, name, tracker }) => {
+                        const totals = tracker.getSummary();
+
+                        return {
+                            id,
+                            name,
+                            totalValue: totals.totalValue,
+                            unrealizedPnl: totals.unrealizedPnl,
+                        };
+                    }
+                ),
+            });
 
             const unsubscribes = symbols.map((symbol) =>
                 subscribeToPrice(symbol, (entry) => {
-                    livePriceEntries.set(symbol, entry);
+                    globalTracker.applyTick(symbol, entry);
 
-                    onUpdate(
-                        buildDashboardSummary(
-                            portfolios,
-                            assetRows,
-                            livePriceEntries
-                        )
+                    latestPortfolioTrackers.forEach(({ tracker }) =>
+                        tracker.applyTick(symbol, entry)
                     );
+
+                    onUpdate(buildSummary());
                 })
             );
 
             return {
                 message: localization.portfolio.dashboardSummary,
-                data: buildDashboardSummary(
-                    portfolios,
-                    assetRows,
-                    priceEntries
-                ),
+                data: buildSummary(),
                 unsubscribe: () =>
                     unsubscribes.forEach((unsubscribe) => unsubscribe()),
             };
@@ -389,21 +420,21 @@ export const createPortfolioService = (
                 ...new Set(assetRows.map((row) => row.asset.symbol)),
             ];
 
-            const livePriceEntries = new Map(priceEntries);
+            const tracker = createPortfolioValueTracker(
+                assetRows,
+                priceEntries
+            );
 
             const unsubscribes = symbols.map((symbol) =>
                 subscribeToPrice(symbol, (entry) => {
-                    livePriceEntries.set(symbol, entry);
-
-                    onUpdate(
-                        computePortfolioTotals(assetRows, livePriceEntries)
-                    );
+                    tracker.applyTick(symbol, entry);
+                    onUpdate(tracker.getSummary());
                 })
             );
 
             return {
                 message: localization.portfolio.overview,
-                data: computePortfolioTotals(assetRows, priceEntries),
+                data: tracker.getSummary(),
                 unsubscribe: () =>
                     unsubscribes.forEach((unsubscribe) => unsubscribe()),
             };
