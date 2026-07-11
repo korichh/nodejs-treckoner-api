@@ -19,12 +19,7 @@ export const alertParamSchema = z.object({
 
 export type AlertParam = z.infer<typeof alertParamSchema>;
 
-// Only Email is accepted today - Telegram is a real enum member in the domain
-// model (and shown, disabled, in the UI) so enabling it later only means
-// widening this line and building the delivery worker, not a migration.
-export const alertChannelsSchema = z
-    .array(z.literal(AlertChannelEnum.Email))
-    .min(1);
+export const alertChannelsSchema = z.array(z.enum(AlertChannelEnum)).min(1);
 
 export const createAlertBodySchema = z.object({
     asset: assetUpsertSchema,

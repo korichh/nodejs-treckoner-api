@@ -9,4 +9,5 @@ export const mapUserPreferences = (
         ? prefs.defaultFeeRate.toString()
         : null,
     theme: prefs.theme,
+    telegramConnected: prefs.telegramChatId !== null,
 });

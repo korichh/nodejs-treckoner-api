@@ -15,4 +15,5 @@ export enum FastifyPlugin {
     Binance = "binance",
     AssetPriceEvents = "assetPriceEvents",
     AlertStatusEvents = "alertStatusEvents",
+    Telegram = "telegram",
 }

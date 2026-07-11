@@ -27,6 +27,8 @@ import { StripeService } from "@/modules/billing/stripe.service.js";
 import { AlertStatusEvents } from "@/plugins/alert-status-events.js";
 import { BillingService } from "@/modules/billing/billing.service.js";
 import { BillingHandler } from "@/modules/billing/billing.handler.js";
+import { TelegramService } from "@/modules/telegram/telegram.service.js";
+import { TelegramHandler } from "@/modules/telegram/telegram.handler.js";
 import { PortfolioService } from "@/modules/portfolio/portfolio.service.js";
 import { PortfolioHandler } from "@/modules/portfolio/portfolio.handler.js";
 import { TagRepository } from "@/database/repositories/tag/tag.repository.js";
@@ -58,6 +60,9 @@ export type Cradle = {
 
     alertService: AlertService;
     alertHandler: AlertHandler;
+
+    telegramService: TelegramService;
+    telegramHandler: TelegramHandler;
 
     priceAlertRepository: PriceAlertRepository;
 

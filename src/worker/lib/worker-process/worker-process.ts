@@ -3,6 +3,7 @@ import { Queues } from "../queues/queues.js";
 import { Services } from "../services/services.js";
 import { Repositories } from "../repositories/repositories.js";
 import { createEmailWorker } from "@/worker/workers/email/email.worker.js";
+import { createTelegramWorker } from "@/worker/workers/telegram/telegram.worker.js";
 import { createPortfolioWorker } from "@/worker/workers/portfolio/portfolio.worker.js";
 import { createAssetPriceWorker } from "@/worker/workers/asset-price/asset-price.worker.js";
 
@@ -15,6 +16,7 @@ export const createWorkerProcess = async (
     const workers = await Promise.all([
         createPortfolioWorker(redis, repositories, queues),
         createEmailWorker(redis, services, queues),
+        createTelegramWorker(redis, services, queues),
         createAssetPriceWorker(redis, repositories, queues),
     ]);
 

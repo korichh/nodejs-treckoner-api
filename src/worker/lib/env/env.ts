@@ -9,6 +9,8 @@ const envSchema = z.object({
     SMTP_PASS: z.string(),
     JWT_RESET_PASSWORD_EXPIRES_IN: z.string(),
     OTP_EXPIRES_IN: z.string(),
+
+    TELEGRAM_BOT_TOKEN: z.string(),
 });
 
 export type WorkerEnvConfig = z.infer<typeof envSchema>;

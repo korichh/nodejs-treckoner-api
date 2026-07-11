@@ -35,6 +35,11 @@ const envConfigSchema = z.object({
     STRIPE_PRICE_PREMIUM_YEARLY_ID: z.string(),
     STRIPE_PRICE_BUSINESS_MONTHLY_ID: z.string(),
     STRIPE_PRICE_BUSINESS_YEARLY_ID: z.string(),
+
+    TELEGRAM_BOT_TOKEN: z.string(),
+    TELEGRAM_BOT_USERNAME: z.string(),
+    TELEGRAM_WEBHOOK_SECRET: z.string(),
+    TELEGRAM_WEBHOOK_URL: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envConfigSchema>;

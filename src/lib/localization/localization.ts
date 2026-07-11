@@ -89,6 +89,14 @@ export const localization = {
         onlyActiveCancellable: "Only active alerts can be cancelled",
         cannotDeleteActive: "Cancel this alert before deleting it",
         alreadyCrossed: "Target price is already crossed by the current price",
+        telegramNotLinked:
+            "Connect Telegram in Settings before enabling Telegram alerts",
+    },
+    telegram: {
+        link: "Telegram link generated",
+        unlink: "Telegram disconnected",
+        linked: "Telegram connected! You'll now receive price alerts here.",
+        invalidWebhookSecret: "Invalid webhook secret",
     },
     tag: {
         list: "Tags retrieved",

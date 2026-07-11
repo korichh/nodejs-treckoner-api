@@ -16,16 +16,17 @@ import { PortfolioRepository } from "@/database/repositories/portfolio/portfolio
 import { PriceAlertRepository } from "@/database/repositories/price-alert/price-alert.repository.js";
 import { PortfolioAssetRepository } from "@/database/repositories/portfolio-asset/portfolio-asset.repository.js";
 import {
+    applyPriceToAlertSummary,
+    hasCrossedTarget,
+    resolveTargetPrice,
+} from "@/lib/domain/alert/alert.utils.js";
+import {
+    AlertChannelEnum,
     AlertDirectionEnum,
     AlertStatusEnum,
     AlertTargetModeEnum,
     Prisma,
 } from "@prisma/client";
-import {
-    applyPriceToAlertSummary,
-    hasCrossedTarget,
-    resolveTargetPrice,
-} from "@/lib/domain/alert/alert.utils.js";
 import {
     AlertFiltersResponse,
     AlertSummary,
@@ -182,6 +183,21 @@ export const createAlertService = (
         return { currentPrice, targetPrice };
     };
 
+    const assertChannelsAllowed = async (
+        portfolioId: string,
+        channels: AlertChannelEnum[]
+    ): Promise<void> => {
+        if (!channels.includes(AlertChannelEnum.Telegram)) {
+            return;
+        }
+
+        const contact = await portfolioRepository.findOwnerContact(portfolioId);
+
+        if (!contact?.telegramChatId) {
+            throw BadRequestError(localization.alert.telegramNotLinked);
+        }
+    };
+
     return {
         // The asset may not exist in our DB yet - a price alert can be set on
         // a symbol the user doesn't hold or trade at all - so it's upserted.
@@ -190,6 +206,8 @@ export const createAlertService = (
                 portfolioId,
                 userId
             );
+
+            await assertChannelsAllowed(portfolioId, input.channels);
 
             const asset = await assetRepository.upsertAsset(input.asset);
 
@@ -307,6 +325,8 @@ export const createAlertService = (
                 portfolioId,
                 userId
             );
+
+            await assertChannelsAllowed(portfolioId, input.channels);
 
             const alert = await priceAlertRepository.findAlertByIdOrFail(
                 alertId,

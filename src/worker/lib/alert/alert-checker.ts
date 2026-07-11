@@ -6,6 +6,7 @@ import { EmailWorkerJob } from "@/worker/workers/email/email.types.js";
 import { Repositories } from "@/worker/lib/repositories/repositories.js";
 import { AlertChannelEnum, AlertStatusEnum, Prisma } from "@prisma/client";
 import { BinancePriceCacheEntry } from "@/worker/lib/binance/binance.types.js";
+import { TelegramWorkerJob } from "@/worker/workers/telegram/telegram.types.js";
 import { ALERT_STATUS_CHANGED_CHANNEL } from "@/worker/lib/alert/alert.const.js";
 import { AssetPriceWorkerJob } from "@/worker/workers/asset-price/asset-price.types.js";
 import { PriceAlertSelect } from "@/database/repositories/price-alert/price-alert.repository.const.js";
@@ -41,30 +42,45 @@ export const createAlertChecker = (
         }
     };
 
-    const notifyEmail = async (
+    const notifyChannels = async (
         alert: PriceAlertSelect,
         actualPrice: string
     ) => {
-        if (!alert.channels.includes(AlertChannelEnum.Email)) {
-            return;
-        }
-
-        const to = await repositories.portfolio.findOwnerEmail(
+        const contact = await repositories.portfolio.findOwnerContact(
             alert.portfolioId
         );
 
-        if (!to) {
+        if (!contact) {
             return;
         }
 
-        await queues.email.addTyped(EmailWorkerJob.SendPriceAlertEmail, {
-            to,
-            symbol: alert.symbol,
-            direction: alert.direction,
-            targetPrice: alert.targetPrice.toString(),
-            actualPrice,
-            note: alert.note,
-        });
+        if (alert.channels.includes(AlertChannelEnum.Email)) {
+            await queues.email.addTyped(EmailWorkerJob.SendPriceAlertEmail, {
+                to: contact.email,
+                symbol: alert.symbol,
+                direction: alert.direction,
+                targetPrice: alert.targetPrice.toString(),
+                actualPrice,
+                note: alert.note,
+            });
+        }
+
+        if (
+            alert.channels.includes(AlertChannelEnum.Telegram) &&
+            contact.telegramChatId
+        ) {
+            await queues.telegram.addTyped(
+                TelegramWorkerJob.SendPriceAlertTelegram,
+                {
+                    chatId: contact.telegramChatId,
+                    symbol: alert.symbol,
+                    direction: alert.direction,
+                    targetPrice: alert.targetPrice.toString(),
+                    actualPrice,
+                    note: alert.note,
+                }
+            );
+        }
     };
 
     const triggerAlert = async (
@@ -88,7 +104,7 @@ export const createAlertChecker = (
         }
 
         await publishStatusChanged(alert.id);
-        await notifyEmail(alert, currentPrice.toString());
+        await notifyChannels(alert, currentPrice.toString());
     };
 
     const checkAlert = async (

@@ -116,6 +116,9 @@ model UserPreferences {
   displayCurrency String    @default("USD") @map("display_currency")
   defaultFeeRate  Decimal?  @map("default_fee_rate") @db.Decimal(8, 6)
 
+  // Integrations
+  telegramChatId String? @unique @map("telegram_chat_id")
+
   lastPortfolioId String?    @map("last_portfolio_id") @db.Uuid
   lastPortfolio   Portfolio? @relation(fields: [lastPortfolioId], references: [id], onDelete: SetNull)
 

@@ -87,7 +87,9 @@ export type PortfolioRepository = BaseRepository<"portfolio"> & {
      */
     purgeExpiredPortfolios: () => Promise<void>;
 
-    findOwnerEmail: (portfolioId: string) => Promise<string | null>;
+    findOwnerContact: (
+        portfolioId: string
+    ) => Promise<{ email: string; telegramChatId: string | null } | null>;
 };
 
 export const createPortfolioRepository = (
@@ -243,13 +245,28 @@ export const createPortfolioRepository = (
             });
         },
 
-        findOwnerEmail: async (portfolioId) => {
+        findOwnerContact: async (portfolioId) => {
             const portfolio = await prisma.portfolio.findUnique({
                 where: { id: portfolioId },
-                select: { user: { select: { email: true } } },
+                select: {
+                    user: {
+                        select: {
+                            email: true,
+                            preferences: { select: { telegramChatId: true } },
+                        },
+                    },
+                },
             });
 
-            return portfolio?.user.email ?? null;
+            if (!portfolio) {
+                return null;
+            }
+
+            return {
+                email: portfolio.user.email,
+                telegramChatId:
+                    portfolio.user.preferences?.telegramChatId ?? null,
+            };
         },
     };
 };

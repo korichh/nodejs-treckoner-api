@@ -7,6 +7,7 @@ export const userPreferencesItem = z.object({
     displayCurrency: z.string(),
     defaultFeeRate: z.string().nullable(),
     theme: z.enum(ThemeEnum),
+    telegramConnected: z.boolean(),
 });
 
 export type UserPreferencesItem = z.infer<typeof userPreferencesItem>;
