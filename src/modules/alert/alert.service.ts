@@ -183,19 +183,21 @@ export const createAlertService = (
         return { currentPrice, targetPrice };
     };
 
-    const assertChannelsAllowed = async (
+    const sanitizeChannels = async (
         portfolioId: string,
         channels: AlertChannelEnum[]
-    ): Promise<void> => {
-        if (!channels.includes(AlertChannelEnum.Telegram)) {
-            return;
-        }
-
+    ): Promise<AlertChannelEnum[]> => {
         const contact = await portfolioRepository.findOwnerContact(portfolioId);
 
-        if (!contact?.telegramChatId) {
-            throw BadRequestError(localization.alert.telegramNotLinked);
+        const isTelegramLinked = !!contact?.telegramChatId;
+
+        if (channels.includes(AlertChannelEnum.Telegram) && !isTelegramLinked) {
+            return channels.filter(
+                (channel) => channel !== AlertChannelEnum.Telegram
+            );
         }
+
+        return channels;
     };
 
     return {
@@ -206,8 +208,6 @@ export const createAlertService = (
                 portfolioId,
                 userId
             );
-
-            await assertChannelsAllowed(portfolioId, input.channels);
 
             const asset = await assetRepository.upsertAsset(input.asset);
 
@@ -326,7 +326,14 @@ export const createAlertService = (
                 userId
             );
 
-            await assertChannelsAllowed(portfolioId, input.channels);
+            const channels = await sanitizeChannels(
+                portfolioId,
+                input.channels
+            );
+
+            if (channels.length === 0) {
+                throw BadRequestError(localization.alert.noChannelProvided);
+            }
 
             const alert = await priceAlertRepository.findAlertByIdOrFail(
                 alertId,
@@ -361,7 +368,7 @@ export const createAlertService = (
                 targetPrice,
                 note: input.note,
                 repeat: input.repeat,
-                channels: input.channels,
+                channels,
                 armed: !crossed,
             });
 

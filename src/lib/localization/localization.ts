@@ -91,6 +91,7 @@ export const localization = {
         alreadyCrossed: "Target price is already crossed by the current price",
         telegramNotLinked:
             "Connect Telegram in Settings before enabling Telegram alerts",
+        noChannelProvided: "At least one channel must be provided",
     },
     telegram: {
         link: "Telegram link generated",
